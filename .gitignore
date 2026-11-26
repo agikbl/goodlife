@@ -1,5 +1,15 @@
 /admin-config.local.php
 /database/config.local.php
+/backend/database/config.local.php
+*.local.php
+.env
+.env.*
 /vendor/
 /database-backups/
-
+/cloudflared.exe
+/cloudflared.log
+/.antigrav_tasks/
+assets/QRIS_*.jpeg
+assets/Qris_*.jpeg
+frontend/assets/QRIS_*.jpeg
+frontend/assets/Qris_*.jpeg
