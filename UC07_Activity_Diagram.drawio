@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-10-09T02:50:00.000Z" agent="Antigravity" version="24.7.5">
+  <diagram id="uc07_activity" name="UC-07: Pilih &amp; Selesaikan Pembayaran">
+    <mxGraphModel dx="1400" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="1654" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="pool" value="UC-07: Pilih &amp;amp; Selesaikan Pembayaran" style="swimlane;childLayout=stackLayout;resizeParent=1;resizeParentMax=0;startSize=30;horizontal=1;horizontalStack=1;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=14;fontFamily=Helvetica;align=center;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="1350" height="1480" as="geometry" />
+        </mxCell>
+        <mxCell id="lane_pelanggan" value="Pelanggan" style="swimlane;startSize=30;horizontal=1;collapsible=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=13;fontFamily=Helvetica;align=center;" vertex="1" parent="pool">
+          <mxGeometry y="30" width="500" height="1450" as="geometry" />
+        </mxCell>
+        <mxCell id="lane_sistem" value="Sistem" style="swimlane;startSize=30;horizontal=1;collapsible=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=13;fontFamily=Helvetica;align=center;" vertex="1" parent="pool">
+          <mxGeometry x="500" y="30" width="850" height="1450" as="geometry" />
+        </mxCell>
+        <mxCell id="start_node" value="" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.8;" vertex="1" parent="1">
+          <mxGeometry x="272" y="140" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="act_tampil_opsi" value="Sistem menampilkan pilihan metode pembayaran (QRIS &amp;amp; Tunai)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.3;fontFamily=Helvetica;fontSize=12;align=center;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="630" y="125" width="300" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="act_pilih_metode" value="Pelanggan memilih metode pembayaran (QRIS atau Tunai)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.3;fontFamily=Helvetica;fontSize=12;align=center;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="140" y="275" width="300" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="dec_metode" value="Metode pembayaran?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.3;fontFamily=Helvetica;fontSize=13;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="650" y="450" width="260" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="act_simpan_qris" value="Sistem menyimpan pesanan metode QRIS dengan status &amp;quot;Belum dibayar&amp;quot;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.3;fontFamily=Helvetica;fontSize=12;align=center;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="630" y="660" width="300" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="act_simpan_tunai" value="Sistem menyimpan pesanan metode Tunai dengan status &amp;quot;Belum dibayar&amp;quot;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.3;fontFamily=Helvetica;fontSize=12;align=center;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="660" width="300" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="act_bayar_qris" value="Pelanggan melakukan pembayaran QRIS di luar sistem (scan QR code)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.3;fontFamily=Helvetica;fontSize=12;align=center;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="140" y="810" width="300" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="act_verif_admin" value="Admin memeriksa pembayaran &amp;amp; menandai pesanan sebagai lunas (UC-14)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.3;fontFamily=Helvetica;fontSize=12;align=center;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="630" y="960" width="300" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="act_cek_status" value="Pelanggan melihat status pembayaran terbaru melalui Cek Status Pesanan (UC-08)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.3;fontFamily=Helvetica;fontSize=12;align=center;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="140" y="1110" width="300" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="end_node" value="" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.8;" vertex="1" parent="1">
+          <mxGeometry x="272" y="1260" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_start_to_opsi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;" edge="1" parent="1" source="start_node" target="act_tampil_opsi">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_opsi_to_pilih" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;" edge="1" parent="1" source="act_tampil_opsi" target="act_pilih_metode">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="780" y="235" />
+              <mxPoint x="290" y="235" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_pilih_to_dec" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;" edge="1" parent="1" source="act_pilih_metode" target="dec_metode">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="290" y="395" />
+              <mxPoint x="780" y="395" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_dec_qris" value="QRIS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;" edge="1" parent="1" source="dec_metode" target="act_simpan_qris">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_dec_tunai" value="Tunai" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;" edge="1" parent="1" source="dec_metode" target="act_simpan_tunai">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1170" y="505" />
+            </Array>
+            <mxPoint x="-30" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_qris_to_bayar" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;" edge="1" parent="1" source="act_simpan_qris" target="act_bayar_qris">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="780" y="770" />
+              <mxPoint x="290" y="770" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_bayar_to_verif" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;" edge="1" parent="1" source="act_bayar_qris" target="act_verif_admin">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="290" y="920" />
+              <mxPoint x="780" y="920" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_tunai_to_verif" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="act_simpan_tunai" target="act_verif_admin">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1170" y="995" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_verif_to_cek" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;" edge="1" parent="1" source="act_verif_admin" target="act_cek_status">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="780" y="1070" />
+              <mxPoint x="290" y="1070" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_cek_to_end" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;" edge="1" parent="1" source="act_cek_status" target="end_node">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

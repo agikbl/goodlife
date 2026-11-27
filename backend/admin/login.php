@@ -72,6 +72,7 @@ body{margin:0;font-family:var(--font-body);color:#151C17;-webkit-font-smoothing:
       <label for="password">Password</label>
       <input type="password" name="password" id="password" autocomplete="current-password" required>
     </div>
+    <?php if (GOODLIFE_CAPTCHA_ENABLED): ?>
     <div class="field">
       <label for="captcha">Verifikasi Keamanan (Anti-Bot)</label>
       <div class="captcha-row">
@@ -80,11 +81,13 @@ body{margin:0;font-family:var(--font-body);color:#151C17;-webkit-font-smoothing:
       </div>
       <input type="text" name="captcha" id="captcha" placeholder="Ketik 5 karakter di atas" maxlength="5" autocomplete="off" required style="letter-spacing:2px;font-weight:700;text-transform:uppercase">
     </div>
+    <?php endif; ?>
     <input type="hidden" name="csrf_token" value="<?php echo admin_h(admin_csrf_token()); ?>">
     <button class="btn" type="submit">Masuk</button>
     <a class="back" href="../beranda.php">&larr; Kembali ke situs</a>
   </form>
 </main>
+<?php if (GOODLIFE_CAPTCHA_ENABLED): ?>
 <script>
 function loadCaptcha() {
   var img = document.getElementById('captchaImg');
@@ -94,5 +97,6 @@ function loadCaptcha() {
 }
 document.getElementById('refreshCaptcha').addEventListener('click', loadCaptcha);
 </script>
+<?php endif; ?>
 </body>
 </html>

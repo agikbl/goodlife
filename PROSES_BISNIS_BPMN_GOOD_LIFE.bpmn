@@ -1,0 +1,397 @@
+<?xml version="1.0" ?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_GoodLife" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Antigravity (Alexandria Pratama - Good Life)" exporterVersion="1.0">
+  <bpmn:collaboration id="Collaboration_GoodLife">
+    <bpmn:participant id="Participant_GoodLife" name="Good Life Parepare - Alur Bisnis Pemesanan &amp; Operasional" processRef="Process_GoodLife"/>
+  </bpmn:collaboration>
+  <bpmn:process id="Process_GoodLife" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_GoodLife">
+      <bpmn:lane id="Lane_Pelanggan" name="Pelanggan (Customer)">
+        <bpmn:flowNodeRef>start_ev</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_pilih_menu</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_checkout</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_input_data</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gw_antar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_input_jam</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_titik_gps</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gw_bayar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_bayar_qris</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_bayar_tunai</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_konfirmasi</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_terima_pesanan</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_beri_ulasan</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>end_selesai</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Sistem" name="Sistem Web Good Life (Platform &amp; Otomasi)">
+        <bpmn:flowNodeRef>t_sys_validasi</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gw_sys_stok</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_sys_habis</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>end_batal_stok</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_sys_ongkir_nol</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_sys_hitung_ongkir</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_sys_create_order</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_sys_update_tracking</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_sys_catat_laporan</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_sys_publish_review</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Admin" name="Admin &amp; Operasional Toko (Kasir, Dapur &amp; Kurir)">
+        <bpmn:flowNodeRef>t_adm_terima_notif</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gw_adm_validasi</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_adm_tolak</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>end_batal_adm</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_adm_proses</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_dapur_siap</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gw_adm_fulfillment</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_adm_siap_ambil</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_kurir_antar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>gw_adm_merge_deliv</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_adm_selesai</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="start_ev" name="Mulai Akses Layanan"/>
+    <bpmn:userTask id="t_pilih_menu" name="Pilih Menu &amp; Kustomisasi Topping/Porsi"/>
+    <bpmn:userTask id="t_checkout" name="Tinjau Keranjang &amp; Klik Checkout"/>
+    <bpmn:serviceTask id="t_sys_validasi" name="Validasi Stok &amp; Jam Operasional"/>
+    <bpmn:exclusiveGateway id="gw_sys_stok" name="Stok &amp; Toko Buka?"/>
+    <bpmn:serviceTask id="t_sys_habis" name="Tampilkan Notifikasi Stok Habis / Tutup"/>
+    <bpmn:endEvent id="end_batal_stok" name="Pesanan Dibatalkan (Stok Habis)"/>
+    <bpmn:userTask id="t_input_data" name="Input Identitas (Nama &amp; WhatsApp)"/>
+    <bpmn:exclusiveGateway id="gw_antar" name="Metode Pengantaran?"/>
+    <bpmn:userTask id="t_input_jam" name="Tentukan Jam Pengambilan Sendiri"/>
+    <bpmn:userTask id="t_titik_gps" name="Tentukan Titik GPS &amp; Catatan Alamat"/>
+    <bpmn:serviceTask id="t_sys_ongkir_nol" name="Set Ongkir Rp0 &amp; Catat Jadwal"/>
+    <bpmn:serviceTask id="t_sys_hitung_ongkir" name="Hitung Jarak GPS &amp; Tarif Ongkir"/>
+    <bpmn:exclusiveGateway id="gw_bayar" name="Metode Pembayaran?"/>
+    <bpmn:userTask id="t_bayar_qris" name="Scan QRIS &amp; Unggah Bukti Bayar"/>
+    <bpmn:userTask id="t_bayar_tunai" name="Pilih Bayar Tunai (Kasir / COD)"/>
+    <bpmn:userTask id="t_konfirmasi" name="Klik Konfirmasi Pesanan"/>
+    <bpmn:serviceTask id="t_sys_create_order" name="Generate Order ID, Simpan DB &amp; Alert"/>
+    <bpmn:userTask id="t_adm_terima_notif" name="Terima Notifikasi &amp; Cek Pesanan Masuk"/>
+    <bpmn:exclusiveGateway id="gw_adm_validasi" name="Verifikasi Pembayaran Valid?"/>
+    <bpmn:userTask id="t_adm_tolak" name="Tolak Pesanan &amp; Hubungi Pelanggan"/>
+    <bpmn:endEvent id="end_batal_adm" name="Pesanan Ditolak"/>
+    <bpmn:userTask id="t_adm_proses" name="Konfirmasi &amp; Ubah Status Diproses"/>
+    <bpmn:serviceTask id="t_sys_update_tracking" name="Update Real-Time Tracking Publik"/>
+    <bpmn:manualTask id="t_dapur_siap" name="Dapur: Siapkan Makanan &amp; Packaging"/>
+    <bpmn:exclusiveGateway id="gw_adm_fulfillment" name="Tipe Pengiriman?"/>
+    <bpmn:userTask id="t_adm_siap_ambil" name="Status Siap Diambil &amp; Serahkan Outlet"/>
+    <bpmn:manualTask id="t_kurir_antar" name="Kurir: Antar Pesanan ke Titik GPS"/>
+    <bpmn:exclusiveGateway id="gw_adm_merge_deliv" name=""/>
+    <bpmn:userTask id="t_adm_selesai" name="Tandai Status Selesai &amp; Lunas"/>
+    <bpmn:userTask id="t_terima_pesanan" name="Pelanggan Terima Makanan &amp; Cek Pesanan"/>
+    <bpmn:serviceTask id="t_sys_catat_laporan" name="Catat Omzet ke Laporan &amp; Dashboard"/>
+    <bpmn:userTask id="t_beri_ulasan" name="Beri Rating Bintang &amp; Review"/>
+    <bpmn:serviceTask id="t_sys_publish_review" name="Validasi &amp; Publikasi Ulasan Web"/>
+    <bpmn:endEvent id="end_selesai" name="Pesanan Sukses Selesai"/>
+    <bpmn:sequenceFlow id="flow_1" sourceRef="start_ev" targetRef="t_pilih_menu" name=""/>
+    <bpmn:sequenceFlow id="flow_2" sourceRef="t_pilih_menu" targetRef="t_checkout" name=""/>
+    <bpmn:sequenceFlow id="flow_3" sourceRef="t_checkout" targetRef="t_sys_validasi" name=""/>
+    <bpmn:sequenceFlow id="flow_4" sourceRef="t_sys_validasi" targetRef="gw_sys_stok" name=""/>
+    <bpmn:sequenceFlow id="flow_5" sourceRef="gw_sys_stok" targetRef="t_sys_habis" name="Stok Habis / Tutup"/>
+    <bpmn:sequenceFlow id="flow_6" sourceRef="t_sys_habis" targetRef="end_batal_stok" name=""/>
+    <bpmn:sequenceFlow id="flow_7" sourceRef="gw_sys_stok" targetRef="t_input_data" name="Tersedia"/>
+    <bpmn:sequenceFlow id="flow_8" sourceRef="t_input_data" targetRef="gw_antar" name=""/>
+    <bpmn:sequenceFlow id="flow_9" sourceRef="gw_antar" targetRef="t_input_jam" name="Ambil di Toko"/>
+    <bpmn:sequenceFlow id="flow_10" sourceRef="gw_antar" targetRef="t_titik_gps" name="Delivery"/>
+    <bpmn:sequenceFlow id="flow_11" sourceRef="t_input_jam" targetRef="t_sys_ongkir_nol" name=""/>
+    <bpmn:sequenceFlow id="flow_12" sourceRef="t_titik_gps" targetRef="t_sys_hitung_ongkir" name=""/>
+    <bpmn:sequenceFlow id="flow_13" sourceRef="t_sys_ongkir_nol" targetRef="gw_bayar" name=""/>
+    <bpmn:sequenceFlow id="flow_14" sourceRef="t_sys_hitung_ongkir" targetRef="gw_bayar" name=""/>
+    <bpmn:sequenceFlow id="flow_15" sourceRef="gw_bayar" targetRef="t_bayar_qris" name="QRIS"/>
+    <bpmn:sequenceFlow id="flow_16" sourceRef="gw_bayar" targetRef="t_bayar_tunai" name="Tunai / COD"/>
+    <bpmn:sequenceFlow id="flow_17" sourceRef="t_bayar_qris" targetRef="t_konfirmasi" name=""/>
+    <bpmn:sequenceFlow id="flow_18" sourceRef="t_bayar_tunai" targetRef="t_konfirmasi" name=""/>
+    <bpmn:sequenceFlow id="flow_19" sourceRef="t_konfirmasi" targetRef="t_sys_create_order" name=""/>
+    <bpmn:sequenceFlow id="flow_20" sourceRef="t_sys_create_order" targetRef="t_adm_terima_notif" name="Notifikasi Pesanan Masuk"/>
+    <bpmn:sequenceFlow id="flow_21" sourceRef="t_adm_terima_notif" targetRef="gw_adm_validasi" name=""/>
+    <bpmn:sequenceFlow id="flow_22" sourceRef="gw_adm_validasi" targetRef="t_adm_tolak" name="Tidak Valid"/>
+    <bpmn:sequenceFlow id="flow_23" sourceRef="t_adm_tolak" targetRef="end_batal_adm" name=""/>
+    <bpmn:sequenceFlow id="flow_24" sourceRef="gw_adm_validasi" targetRef="t_adm_proses" name="Valid / Tunai"/>
+    <bpmn:sequenceFlow id="flow_25" sourceRef="t_adm_proses" targetRef="t_sys_update_tracking" name="Status: Diproses"/>
+    <bpmn:sequenceFlow id="flow_26" sourceRef="t_adm_proses" targetRef="t_dapur_siap" name=""/>
+    <bpmn:sequenceFlow id="flow_27" sourceRef="t_dapur_siap" targetRef="gw_adm_fulfillment" name=""/>
+    <bpmn:sequenceFlow id="flow_28" sourceRef="gw_adm_fulfillment" targetRef="t_adm_siap_ambil" name="Ambil di Toko"/>
+    <bpmn:sequenceFlow id="flow_29" sourceRef="gw_adm_fulfillment" targetRef="t_kurir_antar" name="Delivery"/>
+    <bpmn:sequenceFlow id="flow_30" sourceRef="t_adm_siap_ambil" targetRef="gw_adm_merge_deliv" name=""/>
+    <bpmn:sequenceFlow id="flow_31" sourceRef="t_kurir_antar" targetRef="gw_adm_merge_deliv" name=""/>
+    <bpmn:sequenceFlow id="flow_32" sourceRef="gw_adm_merge_deliv" targetRef="t_adm_selesai" name=""/>
+    <bpmn:sequenceFlow id="flow_33" sourceRef="gw_adm_merge_deliv" targetRef="t_terima_pesanan" name="Serahkan Pesanan"/>
+    <bpmn:sequenceFlow id="flow_34" sourceRef="t_adm_selesai" targetRef="t_sys_catat_laporan" name="Status: Selesai &amp; Lunas"/>
+    <bpmn:sequenceFlow id="flow_35" sourceRef="t_terima_pesanan" targetRef="t_beri_ulasan" name=""/>
+    <bpmn:sequenceFlow id="flow_36" sourceRef="t_beri_ulasan" targetRef="t_sys_publish_review" name="Submit Ulasan"/>
+    <bpmn:sequenceFlow id="flow_37" sourceRef="t_sys_publish_review" targetRef="end_selesai" name=""/>
+    <bpmn:sequenceFlow id="flow_38" sourceRef="t_sys_catat_laporan" targetRef="end_selesai" name=""/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_GoodLife">
+    <bpmndi:BPMNPlane id="BPMNPlane_GoodLife" bpmnElement="Collaboration_GoodLife">
+      <bpmndi:BPMNShape id="Participant_GoodLife_di" bpmnElement="Participant_GoodLife" isHorizontal="true">
+        <dc:Bounds x="100" y="80" width="3080" height="960"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Pelanggan_di" bpmnElement="Lane_Pelanggan" isHorizontal="true">
+        <dc:Bounds x="130" y="80" width="3050" height="300"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Sistem_di" bpmnElement="Lane_Sistem" isHorizontal="true">
+        <dc:Bounds x="130" y="380" width="3050" height="320"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Admin_di" bpmnElement="Lane_Admin" isHorizontal="true">
+        <dc:Bounds x="130" y="700" width="3050" height="340"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="start_ev_di" bpmnElement="start_ev">
+        <dc:Bounds x="160" y="200" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_pilih_menu_di" bpmnElement="t_pilih_menu">
+        <dc:Bounds x="230" y="188" width="140" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_checkout_di" bpmnElement="t_checkout">
+        <dc:Bounds x="400" y="188" width="140" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_sys_validasi_di" bpmnElement="t_sys_validasi">
+        <dc:Bounds x="400" y="470" width="140" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gw_sys_stok_di" bpmnElement="gw_sys_stok">
+        <dc:Bounds x="575" y="475" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_sys_habis_di" bpmnElement="t_sys_habis">
+        <dc:Bounds x="645" y="560" width="140" height="55"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="end_batal_stok_di" bpmnElement="end_batal_stok">
+        <dc:Bounds x="825" y="572" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_input_data_di" bpmnElement="t_input_data">
+        <dc:Bounds x="790" y="188" width="140" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gw_antar_di" bpmnElement="gw_antar">
+        <dc:Bounds x="970" y="193" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_input_jam_di" bpmnElement="t_input_jam">
+        <dc:Bounds x="1050" y="125" width="140" height="55"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_titik_gps_di" bpmnElement="t_titik_gps">
+        <dc:Bounds x="1050" y="250" width="140" height="55"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_sys_ongkir_nol_di" bpmnElement="t_sys_ongkir_nol">
+        <dc:Bounds x="1220" y="415" width="140" height="55"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_sys_hitung_ongkir_di" bpmnElement="t_sys_hitung_ongkir">
+        <dc:Bounds x="1220" y="530" width="140" height="55"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gw_bayar_di" bpmnElement="gw_bayar">
+        <dc:Bounds x="1390" y="193" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_bayar_qris_di" bpmnElement="t_bayar_qris">
+        <dc:Bounds x="1470" y="130" width="140" height="55"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_bayar_tunai_di" bpmnElement="t_bayar_tunai">
+        <dc:Bounds x="1470" y="250" width="140" height="55"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_konfirmasi_di" bpmnElement="t_konfirmasi">
+        <dc:Bounds x="1640" y="188" width="140" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_sys_create_order_di" bpmnElement="t_sys_create_order">
+        <dc:Bounds x="1640" y="470" width="150" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_adm_terima_notif_di" bpmnElement="t_adm_terima_notif">
+        <dc:Bounds x="1640" y="790" width="150" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gw_adm_validasi_di" bpmnElement="gw_adm_validasi">
+        <dc:Bounds x="1825" y="795" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_adm_tolak_di" bpmnElement="t_adm_tolak">
+        <dc:Bounds x="1895" y="885" width="140" height="55"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="end_batal_adm_di" bpmnElement="end_batal_adm">
+        <dc:Bounds x="2070" y="897" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_adm_proses_di" bpmnElement="t_adm_proses">
+        <dc:Bounds x="1895" y="790" width="140" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_sys_update_tracking_di" bpmnElement="t_sys_update_tracking">
+        <dc:Bounds x="1980" y="470" width="140" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_dapur_siap_di" bpmnElement="t_dapur_siap">
+        <dc:Bounds x="2070" y="790" width="140" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gw_adm_fulfillment_di" bpmnElement="gw_adm_fulfillment">
+        <dc:Bounds x="2245" y="795" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_adm_siap_ambil_di" bpmnElement="t_adm_siap_ambil">
+        <dc:Bounds x="2325" y="720" width="150" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_kurir_antar_di" bpmnElement="t_kurir_antar">
+        <dc:Bounds x="2325" y="850" width="150" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gw_adm_merge_deliv_di" bpmnElement="gw_adm_merge_deliv">
+        <dc:Bounds x="2505" y="805" width="30" height="30"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_adm_selesai_di" bpmnElement="t_adm_selesai">
+        <dc:Bounds x="2580" y="790" width="150" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_terima_pesanan_di" bpmnElement="t_terima_pesanan">
+        <dc:Bounds x="2580" y="188" width="150" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_sys_catat_laporan_di" bpmnElement="t_sys_catat_laporan">
+        <dc:Bounds x="2770" y="470" width="140" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_beri_ulasan_di" bpmnElement="t_beri_ulasan">
+        <dc:Bounds x="2770" y="188" width="140" height="60"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_sys_publish_review_di" bpmnElement="t_sys_publish_review">
+        <dc:Bounds x="2940" y="270" width="130" height="55"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="end_selesai_di" bpmnElement="end_selesai">
+        <dc:Bounds x="3090" y="200" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="flow_1_di" bpmnElement="flow_1">
+        <di:waypoint x="178" y="218"/>
+        <di:waypoint x="300" y="218"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_2_di" bpmnElement="flow_2">
+        <di:waypoint x="300" y="218"/>
+        <di:waypoint x="470" y="218"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_3_di" bpmnElement="flow_3">
+        <di:waypoint x="470" y="218"/>
+        <di:waypoint x="470" y="500"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_4_di" bpmnElement="flow_4">
+        <di:waypoint x="470" y="500"/>
+        <di:waypoint x="600" y="500"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_5_di" bpmnElement="flow_5">
+        <di:waypoint x="600" y="500"/>
+        <di:waypoint x="715" y="587"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_6_di" bpmnElement="flow_6">
+        <di:waypoint x="715" y="587"/>
+        <di:waypoint x="843" y="590"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_7_di" bpmnElement="flow_7">
+        <di:waypoint x="600" y="500"/>
+        <di:waypoint x="860" y="218"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_8_di" bpmnElement="flow_8">
+        <di:waypoint x="860" y="218"/>
+        <di:waypoint x="995" y="218"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_9_di" bpmnElement="flow_9">
+        <di:waypoint x="995" y="218"/>
+        <di:waypoint x="1120" y="152"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_10_di" bpmnElement="flow_10">
+        <di:waypoint x="995" y="218"/>
+        <di:waypoint x="1120" y="277"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_11_di" bpmnElement="flow_11">
+        <di:waypoint x="1120" y="152"/>
+        <di:waypoint x="1290" y="442"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_12_di" bpmnElement="flow_12">
+        <di:waypoint x="1120" y="277"/>
+        <di:waypoint x="1290" y="557"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_13_di" bpmnElement="flow_13">
+        <di:waypoint x="1290" y="442"/>
+        <di:waypoint x="1415" y="218"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_14_di" bpmnElement="flow_14">
+        <di:waypoint x="1290" y="557"/>
+        <di:waypoint x="1415" y="218"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_15_di" bpmnElement="flow_15">
+        <di:waypoint x="1415" y="218"/>
+        <di:waypoint x="1540" y="157"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_16_di" bpmnElement="flow_16">
+        <di:waypoint x="1415" y="218"/>
+        <di:waypoint x="1540" y="277"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_17_di" bpmnElement="flow_17">
+        <di:waypoint x="1540" y="157"/>
+        <di:waypoint x="1710" y="218"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_18_di" bpmnElement="flow_18">
+        <di:waypoint x="1540" y="277"/>
+        <di:waypoint x="1710" y="218"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_19_di" bpmnElement="flow_19">
+        <di:waypoint x="1710" y="218"/>
+        <di:waypoint x="1715" y="500"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_20_di" bpmnElement="flow_20">
+        <di:waypoint x="1715" y="500"/>
+        <di:waypoint x="1715" y="820"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_21_di" bpmnElement="flow_21">
+        <di:waypoint x="1715" y="820"/>
+        <di:waypoint x="1850" y="820"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_22_di" bpmnElement="flow_22">
+        <di:waypoint x="1850" y="820"/>
+        <di:waypoint x="1965" y="912"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_23_di" bpmnElement="flow_23">
+        <di:waypoint x="1965" y="912"/>
+        <di:waypoint x="2088" y="915"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_24_di" bpmnElement="flow_24">
+        <di:waypoint x="1850" y="820"/>
+        <di:waypoint x="1965" y="820"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_25_di" bpmnElement="flow_25">
+        <di:waypoint x="1965" y="820"/>
+        <di:waypoint x="2050" y="500"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_26_di" bpmnElement="flow_26">
+        <di:waypoint x="1965" y="820"/>
+        <di:waypoint x="2140" y="820"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_27_di" bpmnElement="flow_27">
+        <di:waypoint x="2140" y="820"/>
+        <di:waypoint x="2270" y="820"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_28_di" bpmnElement="flow_28">
+        <di:waypoint x="2270" y="820"/>
+        <di:waypoint x="2400" y="750"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_29_di" bpmnElement="flow_29">
+        <di:waypoint x="2270" y="820"/>
+        <di:waypoint x="2400" y="880"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_30_di" bpmnElement="flow_30">
+        <di:waypoint x="2400" y="750"/>
+        <di:waypoint x="2520" y="820"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_31_di" bpmnElement="flow_31">
+        <di:waypoint x="2400" y="880"/>
+        <di:waypoint x="2520" y="820"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_32_di" bpmnElement="flow_32">
+        <di:waypoint x="2520" y="820"/>
+        <di:waypoint x="2655" y="820"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_33_di" bpmnElement="flow_33">
+        <di:waypoint x="2520" y="820"/>
+        <di:waypoint x="2655" y="218"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_34_di" bpmnElement="flow_34">
+        <di:waypoint x="2655" y="820"/>
+        <di:waypoint x="2840" y="500"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_35_di" bpmnElement="flow_35">
+        <di:waypoint x="2655" y="218"/>
+        <di:waypoint x="2840" y="218"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_36_di" bpmnElement="flow_36">
+        <di:waypoint x="2840" y="218"/>
+        <di:waypoint x="3005" y="297"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_37_di" bpmnElement="flow_37">
+        <di:waypoint x="3005" y="297"/>
+        <di:waypoint x="3108" y="218"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_38_di" bpmnElement="flow_38">
+        <di:waypoint x="2840" y="500"/>
+        <di:waypoint x="3108" y="218"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

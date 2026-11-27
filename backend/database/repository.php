@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/connection.php';
+require_once __DIR__ . '/saw_service.php';
 
 function goodlife_media_url($assetPath)
 {
@@ -461,6 +462,9 @@ function goodlife_db_advance_order($orderCode, $action)
         }
 
         $pdo->commit();
+        if (isset($nextStatus) && $nextStatus === 'Selesai') {
+            goodlife_saw_invalidate_cache();
+        }
         $updatedQuery = $pdo->prepare(
             'SELECT id_pesanan AS id, kode_pesanan AS order_code, nama_pelanggan AS customer_name,
                     nomor_whatsapp AS whatsapp, metode_pengiriman AS fulfillment_type,
@@ -517,6 +521,7 @@ function goodlife_db_review_order($orderCode, $whatsapp, $rating, $comment)
             $createdAt->format('Y-m-d H:i:s.u'),
         ]);
         $pdo->commit();
+        goodlife_saw_invalidate_cache();
 
         return [
             'order_id' => $orderCode,
@@ -772,6 +777,7 @@ function goodlife_db_save_product(array $product)
     if ($oldImage !== null) {
         goodlife_db_delete_media_if_unreferenced($oldImage);
     }
+    goodlife_saw_invalidate_cache();
     return [
         'product' => goodlife_db_product_by_id($id),
     ];
@@ -800,6 +806,7 @@ function goodlife_db_set_product_availability($id, $available)
             throw new OutOfBoundsException('Menu tidak ditemukan.');
         }
     }
+    goodlife_saw_invalidate_cache();
     return goodlife_db_product_by_id($id);
 }
 
@@ -827,6 +834,7 @@ function goodlife_db_delete_product($id)
         $pdo->prepare('DELETE FROM produk WHERE id_produk = ?')->execute([$id]);
         $pdo->commit();
         goodlife_db_delete_media_if_unreferenced($product['image_path']);
+        goodlife_saw_invalidate_cache();
         return $product;
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) {
@@ -1022,4 +1030,40 @@ function goodlife_db_save_qris_settings(string $payload, string $listenerToken):
          WHERE id_pengaturan_toko = 1'
     );
     $update->execute([$payload !== '' ? $payload : null, $listenerToken, $listenerToken]);
+}
+
+/**
+ * Hasilkan kode unik 1..100 untuk nominal QRIS dinamis agar tidak bentrok
+ * dengan pesanan QRIS lain yang masih menunggu konfirmasi pembayaran.
+ */
+function goodlife_db_generate_unique_code(int $maxCode = 100): int
+{
+    $maxCode = max(1, min(100, $maxCode));
+    $used = [];
+    try {
+        $stmt = goodlife_db()->query(
+            "SELECT DISTINCT kode_unik
+             FROM pesanan
+             WHERE kode_unik BETWEEN 1 AND 100
+               AND status_pembayaran = 'Belum dibayar'
+               AND status_pesanan NOT IN ('Selesai', 'Ditolak')
+               AND dibuat_pada >= (UTC_TIMESTAMP() - INTERVAL 24 HOUR)"
+        );
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $code) {
+            $used[(int)$code] = true;
+        }
+    } catch (Throwable $e) {
+        error_log('Unique code lookup failed: ' . $e->getMessage());
+    }
+
+    $available = [];
+    for ($i = 1; $i <= $maxCode; $i++) {
+        if (!isset($used[$i])) {
+            $available[] = $i;
+        }
+    }
+    if (!empty($available)) {
+        return $available[random_int(0, count($available) - 1)];
+    }
+    return random_int(1, $maxCode);
 }

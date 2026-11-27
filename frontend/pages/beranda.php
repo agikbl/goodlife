@@ -298,7 +298,15 @@ img{max-width:100%; display:block;}
   color:var(--white);
   transform:translateY(-1px);
 }
-.reviews__arrow:disabled{opacity:0.35; cursor:not-allowed;}
+.store-gallery__controls button:disabled,
+.reviews__arrow:disabled{
+  opacity:0.35;
+  cursor:not-allowed;
+  background:var(--white);
+  border-color:var(--border-strong);
+  color:var(--green-900);
+  transform:none;
+}
 
 /* Ulasan */
 .reviews{
@@ -568,7 +576,7 @@ img{max-width:100%; display:block;}
     </div>
     <?php if (count($toko['gallery']) > 1): ?>
     <div class="store-gallery__controls">
-      <button type="button" id="galleryPrev" aria-label="Foto sebelumnya">&lsaquo;</button>
+      <button type="button" id="galleryPrev" aria-label="Foto sebelumnya" disabled>&lsaquo;</button>
       <button type="button" id="galleryNext" aria-label="Foto berikutnya">&rsaquo;</button>
     </div>
     <?php endif; ?>
@@ -688,17 +696,32 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   var galleryTrack = document.getElementById('galleryTrack');
-  if (galleryTrack) {
-    ['galleryPrev', 'galleryNext'].forEach(function (id, index) {
-      var button = document.getElementById(id);
-      if (!button) return;
-      button.addEventListener('click', function () {
-        var item = galleryTrack.querySelector('.store-gallery__item') || galleryTrack.querySelector('img');
-        if (!item) return;
-        var gap = parseFloat(getComputedStyle(galleryTrack).gap) || 0;
-        galleryTrack.scrollBy({ left: (index === 0 ? -1 : 1) * (item.getBoundingClientRect().width + gap), behavior: 'smooth' });
-      });
+  var galleryPrev = document.getElementById('galleryPrev');
+  var galleryNext = document.getElementById('galleryNext');
+  if (galleryTrack && galleryPrev && galleryNext) {
+    function updateGalleryControls() {
+      var maxScroll = Math.max(0, galleryTrack.scrollWidth - galleryTrack.clientWidth);
+      galleryPrev.disabled = galleryTrack.scrollLeft <= 1;
+      galleryNext.disabled = maxScroll <= 1 || galleryTrack.scrollLeft >= maxScroll - 1;
+    }
+    function scrollGallery(direction) {
+      var item = galleryTrack.querySelector('.store-gallery__item') || galleryTrack.querySelector('img');
+      if (!item) return;
+      var gap = parseFloat(getComputedStyle(galleryTrack).gap) || 0;
+      galleryTrack.scrollBy({ left: direction * (item.getBoundingClientRect().width + gap), behavior: 'smooth' });
+    }
+    galleryPrev.addEventListener('click', function () {
+      if (galleryPrev.disabled) return;
+      scrollGallery(-1);
     });
+    galleryNext.addEventListener('click', function () {
+      if (galleryNext.disabled) return;
+      scrollGallery(1);
+    });
+    galleryTrack.addEventListener('scroll', updateGalleryControls, { passive: true });
+    window.addEventListener('resize', updateGalleryControls, { passive: true });
+    window.addEventListener('load', updateGalleryControls);
+    updateGalleryControls();
   }
 
 });

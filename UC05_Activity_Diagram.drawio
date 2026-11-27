@@ -1,0 +1,99 @@
+<?xml version="1.0" ?>
+<mxfile host="app.diagrams.net" modified="2026-10-09T02:35:00.000Z" agent="Antigravity" version="24.7.5">
+  <diagram id="uc05_activity_fixed" name="UC-05: Pilih Metode Pengantaran">
+    <mxGraphModel dx="1000" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="pool" value="UC-05: Pilih Metode Pengantaran" style="swimlane;childLayout=stackLayout;resizeParent=1;resizeParentMax=0;startSize=30;horizontal=1;horizontalStack=1;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=13;fontFamily=Helvetica;align=center;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="820" height="740" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane_pelanggan" value="Pelanggan" style="swimlane;startSize=30;horizontal=1;collapsible=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=12;fontFamily=Helvetica;align=center;" vertex="1" parent="pool">
+          <mxGeometry y="30" width="300" height="710" as="geometry"/>
+        </mxCell>
+        <mxCell id="lane_sistem" value="Sistem" style="swimlane;startSize=30;horizontal=1;collapsible=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=12;fontFamily=Helvetica;align=center;" vertex="1" parent="pool">
+          <mxGeometry x="300" y="30" width="520" height="710" as="geometry"/>
+        </mxCell>
+        <mxCell id="start_node" value="" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="175" y="130" width="30" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="act_tampil_opsi" value="Sistem menampilkan opsi pengiriman: &amp;quot;Ambil di Toko&amp;quot; atau &amp;quot;Pengantaran (Delivery)&amp;quot;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.2;fontFamily=Helvetica;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="390" y="120" width="220" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="act_pilih_opsi" value="Pelanggan memilih salah satu opsi pengiriman" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.2;fontFamily=Helvetica;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="90" y="220" width="200" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="dec_opsi" value="Opsi pengiriman?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.2;fontFamily=Helvetica;fontSize=12;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="380" y="310" width="240" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="act_minta_delivery" value="Sistem meminta lokasi pengantaran &amp; memicu alur titik peta/GPS (UC-06)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.2;fontFamily=Helvetica;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="650" y="470" width="190" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="act_set_zero" value="Sistem mengatur ongkos kirim Rp0 &amp; mewajibkan perkiraan waktu pengambilan" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.2;fontFamily=Helvetica;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="390" y="470" width="220" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="act_isi_waktu" value="Pelanggan mengisi perkiraan waktu pengambilan pesanan" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.2;fontFamily=Helvetica;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="90" y="565" width="200" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="act_ikat_pickup" value="Sistem mengikat waktu pengambilan dan ongkir Rp0 ke transaksi pesanan" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.2;fontFamily=Helvetica;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="390" y="565" width="220" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="end_node" value="" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="485" y="680" width="30" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_start_to_opsi" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=10;" edge="1" parent="1" source="start_node" target="act_tampil_opsi">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_opsi_to_pilih" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=10;" edge="1" parent="1" source="act_tampil_opsi" target="act_pilih_opsi">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="500" y="195"/>
+              <mxPoint x="190" y="195"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_pilih_to_dec" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=10;" edge="1" parent="1" source="act_pilih_opsi" target="dec_opsi">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="500" y="245"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_dec_delivery" value="Delivery" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=10;" edge="1" parent="1" source="dec_opsi" target="act_minta_delivery">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="745" y="365"/>
+            </Array>
+            <mxPoint x="-0.2" y="0" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_dec_pickup" value="Ambil di Toko" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=10;" edge="1" parent="1" source="dec_opsi" target="act_set_zero">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-5" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_zero_to_waktu" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=10;" edge="1" parent="1" source="act_set_zero" target="act_isi_waktu">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="190" y="497"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_waktu_to_ikat" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=10;" edge="1" parent="1" source="act_isi_waktu" target="act_ikat_pickup">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_ikat_to_end" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=10;" edge="1" parent="1" source="act_ikat_pickup" target="end_node">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="edge_delivery_to_end" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=10;" edge="1" parent="1" source="act_minta_delivery" target="end_node">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="745" y="650"/>
+              <mxPoint x="500" y="650"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

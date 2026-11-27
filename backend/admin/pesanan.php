@@ -57,6 +57,7 @@ require __DIR__ . '/includes/header.php';
 .orders-table .actions{flex-direction:column;align-items:stretch;gap:.35rem;min-width:136px}
 .orders-table .actions .btn{padding:.44rem .68rem;font-size:.78rem;width:100%}
 .orders-pay-cell{display:flex;flex-direction:column;align-items:flex-start;gap:.3rem}
+.badge--unique{background:#E8F3EB;color:var(--green-900);border:1px solid #BFD7C5;font-weight:700}
 </style>
 <script>
 var csrfToken = <?php echo json_encode($csrf); ?>;
@@ -160,6 +161,17 @@ function renderOrders(orders) {
       : '';
     var methodLabel = order.metode_bayar === 'tunai' ? 'Tunai' : 'QRIS';
     var methodBadgeClass = methodLabel === 'QRIS' ? 'badge--info' : 'badge--neutral';
+    var usesQris = order.metode_bayar === 'qris' || (order.pengiriman === 'antar' && order.bayar_ongkir === 'qris');
+    var uniqueCode = Number(order.kode_unik || 0);
+    var uniqueCodeHtml = '';
+    if (usesQris && uniqueCode > 0) {
+      var baseQris = order.metode_bayar === 'qris'
+        ? ((order.pengiriman === 'antar' && order.bayar_ongkir === 'tunai') ? Number(order.subtotal || 0) : Number(order.total || 0))
+        : Number(order.ongkir || 0);
+      var qrisTransferAmount = baseQris + uniqueCode;
+      uniqueCodeHtml = '<span class="badge badge--unique">Kode unik: +' + escapeText(uniqueCode) + '</span>' +
+        '<span class="muted" style="font-size:0.74rem;font-weight:700;color:var(--green-900)">Transfer QRIS: ' + escapeText(formatMoney(qrisTransferAmount)) + '</span>';
+    }
     var shippingPaymentInfo = order.pengiriman === 'antar' && order.bayar_ongkir
       ? '<span class="muted" style="font-size:0.74rem">Ongkir: ' + escapeText(order.bayar_ongkir === 'tunai' ? 'Tunai' : 'QRIS') + '</span>'
       : '';
@@ -181,7 +193,7 @@ function renderOrders(orders) {
       '</td>' +
       '<td>' + (items || '-') + '</td>' +
       '<td><strong>' + escapeText(formatMoney(order.total)) + '</strong></td>' +
-      '<td><div class="orders-pay-cell"><span class="badge ' + methodBadgeClass + '">' + escapeText(methodLabel) + '</span><span class="badge ' + (paymentStatus === 'Lunas' ? 'badge--success' : 'badge--warning') + '">' + escapeText(paymentStatus) + '</span>' + shippingPaymentInfo + '</div></td>' +
+      '<td><div class="orders-pay-cell"><span class="badge ' + methodBadgeClass + '">' + escapeText(methodLabel) + '</span><span class="badge ' + (paymentStatus === 'Lunas' ? 'badge--success' : 'badge--warning') + '">' + escapeText(paymentStatus) + '</span>' + uniqueCodeHtml + shippingPaymentInfo + '</div></td>' +
       '<td><span class="badge ' + statusBadgeClass + '">' + escapeText(orderStatus(order)) + '</span></td>' +
       '<td><div class="actions">' + statusButton + paidButton + route + rejectButton + '</div></td>';
     var routeLink = row.querySelector('[data-route-link]');

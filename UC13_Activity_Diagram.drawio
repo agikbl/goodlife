@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-10-09T03:50:00.000Z" agent="Antigravity" version="24.7.5">
+  <diagram id="uc13_activity" name="UC-13: Kelola Pesanan &amp; Navigasi Lokasi Pengantaran">
+    <mxGraphModel dx="1400" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="1654" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="pool" value="UC-13: Kelola Pesanan &amp;amp; Navigasi Lokasi Pengantaran" style="swimlane;childLayout=stackLayout;resizeParent=1;resizeParentMax=0;startSize=30;horizontal=1;horizontalStack=1;collapsible=0;marginBottom=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=14;fontFamily=Helvetica;align=center;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="1350" height="1450" as="geometry" />
+        </mxCell>
+        <mxCell id="lane_admin" value="Admin" style="swimlane;startSize=30;horizontal=1;collapsible=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=13;fontFamily=Helvetica;align=center;" vertex="1" parent="pool">
+          <mxGeometry y="30" width="500" height="1420" as="geometry" />
+        </mxCell>
+        <mxCell id="lane_sistem" value="Sistem" style="swimlane;startSize=30;horizontal=1;collapsible=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=13;fontFamily=Helvetica;align=center;" vertex="1" parent="pool">
+          <mxGeometry x="500" y="30" width="850" height="1420" as="geometry" />
+        </mxCell>
+        <mxCell id="start_node" value="" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.8;" vertex="1" parent="1">
+          <mxGeometry x="272" y="140" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="act_buka_pesanan" value="Admin masuk ke menu &amp;quot;Daftar Transaksi Pesanan&amp;quot;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.3;fontFamily=Helvetica;fontSize=12;align=center;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="140" y="230" width="300" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="act_tampil_pesanan" value="Sistem menampilkan pesanan hari ini sesuai filter status yang dipilih" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.3;fontFamily=Helvetica;fontSize=12;align=center;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="630" y="380" width="300" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="act_klik_detail" value="Admin mengeklik detail pesanan untuk melihat item makanan &amp;amp; minuman" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.3;fontFamily=Helvetica;fontSize=12;align=center;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="140" y="530" width="300" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="dec_delivery" value="Pesanan Delivery?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.3;fontFamily=Helvetica;fontSize=13;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="650" y="705" width="260" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="act_buka_maps" value="Admin klik &amp;quot;Buka Rute di Google Maps&amp;quot; &amp;amp; sistem arahkan kurir ke lokasi" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.3;fontFamily=Helvetica;fontSize=12;align=center;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="630" y="920" width="300" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="act_update_status" value="Admin memperbarui status pemrosesan dapur atau pengiriman (UC-14)" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.3;fontFamily=Helvetica;fontSize=12;align=center;spacing=6;" vertex="1" parent="1">
+          <mxGeometry x="140" y="1120" width="300" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="end_node" value="" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.8;" vertex="1" parent="1">
+          <mxGeometry x="272" y="1270" width="36" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_start_to_buka" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;" edge="1" parent="1" source="start_node" target="act_buka_pesanan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge_buka_to_tampil" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;" edge="1" parent="1" source="act_buka_pesanan" target="act_tampil_pesanan">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="290" y="340" />
+              <mxPoint x="780" y="340" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_tampil_to_detail" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;" edge="1" parent="1" source="act_tampil_pesanan" target="act_klik_detail">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="780" y="490" />
+              <mxPoint x="290" y="490" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_detail_to_dec" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;" edge="1" parent="1" source="act_klik_detail" target="dec_delivery">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="290" y="650" />
+              <mxPoint x="780" y="650" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_dec_ya" value="Ya (Delivery)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;" edge="1" parent="1" source="dec_delivery" target="act_buka_maps">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_dec_tidak" value="Tidak (Ambil di Toko)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;" edge="1" parent="1" source="dec_delivery" target="act_update_status">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1170" y="760" />
+              <mxPoint x="1170" y="1060" />
+              <mxPoint x="290" y="1060" />
+            </Array>
+            <mxPoint x="20" y="-12" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_maps_to_update" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;" edge="1" parent="1" source="act_buka_maps" target="act_update_status">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="780" y="1060" />
+              <mxPoint x="290" y="1060" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge_update_to_end" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontStyle=1;" edge="1" parent="1" source="act_update_status" target="end_node">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

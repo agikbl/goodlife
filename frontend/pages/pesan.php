@@ -7,6 +7,7 @@ $storeConfig = goodlife_db_store();
 $toko = is_array($storeConfig) ? array_merge($storeDefaults, $storeConfig) : $storeDefaults;
 $storeIsOpen = !array_key_exists('is_open', $toko) || $toko['is_open'] === true;
 $storeActivity = is_string($toko['activity'] ?? null) ? $toko['activity'] : 'Tutup sementara';
+$activeDeviceOrder = goodlife_get_active_order_from_cookie();
 $menu = goodlife_db_products();
 $menu = array_map(function ($item) {
     $item['tersedia'] = !array_key_exists('tersedia', $item) || (bool)$item['tersedia'];
@@ -72,15 +73,34 @@ $opsiTopping = [
   })),
 ];
 
-$menuTerbagi = [];
-foreach ($kelompokMenu as $keyKelompok => $kelompok) {
-  $menuTerbagi[$keyKelompok] = [];
-  foreach ($kelompok['kategori'] as $kategori) {
-    $menuTerbagi[$keyKelompok][$kategori] = array_values(array_filter($menu, function ($item) use ($kategori) {
-      return ($item['kategori'] ?? '') === $kategori;
+// Susun daftar kategori datar: seluruh kategori makanan terlebih dahulu, dilanjutkan kategori minuman
+$orderedCategories = [];
+foreach (['makanan', 'minuman'] as $groupKey) {
+  foreach ($kelompokMenu[$groupKey]['kategori'] as $katId) {
+    $itemsInCat = array_values(array_filter($menu, function ($item) use ($katId) {
+      return ($item['kategori'] ?? '') === $katId;
     }));
+    if (empty($itemsInCat)) {
+      continue;
+    }
+    $orderedCategories[] = [
+      'id' => $katId,
+      'nama' => $kategoriLabel[$katId] ?? $katId,
+      'kelompok' => $groupKey,
+      'items' => $itemsInCat,
+    ];
   }
 }
+
+// Hitung / ambil rekomendasi menu metode SAW (FR-003) untuk ditampilkan di posisi paling atas (A1)
+$sawData = ['recommendations' => [], 'scores_by_id' => [], 'source' => 'baseline'];
+try {
+  $sawData = goodlife_saw_get_recommendations(false, 4);
+} catch (Throwable $sawError) {
+  error_log('SAW recommendation calculation failed: ' . $sawError->getMessage());
+}
+$sawRecommendations = $sawData['recommendations'] ?? [];
+$sawScoresById = $sawData['scores_by_id'] ?? [];
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -150,75 +170,103 @@ button{font-family:var(--font-body);}
   line-height:1.55;
 }
 .store-closed-notice strong{display:block; margin-bottom:0.15rem;}
-body.is-store-closed .menu-card{opacity:.62; cursor:not-allowed;}
+body.is-store-closed .menu-card,
+body.has-active-order .menu-card{opacity:.62; cursor:not-allowed;}
+.active-order-notice{
+  max-width:1180px;
+  margin:1.25rem auto 0;
+  padding:1rem 1.35rem;
+  border:1px solid var(--green-200);
+  border-radius:var(--radius);
+  background:var(--green-100);
+  color:var(--green-900);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:1rem;
+  flex-wrap:wrap;
+  line-height:1.5;
+}
+.active-order-notice strong{display:block; margin-bottom:0.15rem;}
 
-/* Sticky Menu Jump Bar */
+/* Sticky Category Jump Bar (Horizontal Scrollable + Scroll-Spy) */
 .menu-jump-wrap{
   position:sticky;
   top:65px;
   z-index:45;
-  background:rgba(255,255,255,0.95);
+  background:rgba(255,255,255,0.96);
   backdrop-filter:blur(10px);
   -webkit-backdrop-filter:blur(10px);
   border-bottom:1px solid var(--border-subtle);
   padding:0.65rem 1.5rem;
 }
 .menu-jump{
-  max-width:340px;
+  max-width:1180px;
   margin:0 auto;
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:0.25rem;
-  padding:0.25rem;
-  background:var(--surface-alt);
+  display:flex;
+  align-items:center;
+  gap:0.45rem;
+  overflow-x:auto;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+  padding:0.1rem 0;
+}
+.menu-jump::-webkit-scrollbar{display:none;}
+.menu-jump button{
+  flex:0 0 auto;
+  min-height:44px;
+  padding:0.5rem 1rem;
   border:1px solid var(--border-subtle);
   border-radius:var(--radius);
-}
-.menu-jump button{
-  padding:0.58rem 1rem;
-  border:0;
-  border-radius:var(--radius-sm);
-  background:transparent;
+  background:var(--surface-alt);
   color:var(--grey-700);
   text-align:center;
   font-weight:700;
-  font-size:0.9rem;
+  font-size:0.86rem;
+  white-space:nowrap;
   cursor:pointer;
-  transition:background-color 0.22s var(--ease-out), color 0.22s var(--ease-out);
+  transition:background-color 0.2s var(--ease-out), color 0.2s var(--ease-out), border-color 0.2s ease;
 }
-.menu-jump button:hover{color:var(--green-900);}
+.menu-jump button:hover{
+  color:var(--green-900);
+  border-color:var(--green-500);
+}
 .menu-jump button.is-active{
   background:var(--green-900);
+  border-color:var(--green-900);
   color:var(--white);
 }
 
-/* Menu sections & grid */
-.menu-section{
+/* Catalog wrapper & category sections */
+.menu-catalog{
   max-width:1180px;
   margin:0 auto;
-  padding:2.25rem 1.5rem 0;
-  scroll-margin-top:145px;
-  animation:glStepSlide 0.3s var(--ease-out);
+  padding:0.5rem 1.5rem 2.5rem;
 }
-.menu-section__title{
-  font-size:clamp(1.6rem, 2.8vw, 2.05rem);
-  font-weight:700;
-  color:var(--green-900);
-  padding-bottom:0.8rem;
-  border-bottom:2px solid var(--border-subtle);
+.menu-category{
+  padding-top:1.85rem;
+  scroll-margin-top:138px;
 }
-.menu-category{padding-top:1.75rem;}
+.menu-category--saw{
+  padding-top:1.75rem;
+}
 .menu-category__head{
   display:flex;
   align-items:center;
   justify-content:space-between;
   gap:0.75rem;
   margin-bottom:0.95rem;
+  flex-wrap:wrap;
+}
+.menu-category__title-group{
+  display:flex;
+  flex-direction:column;
+  gap:0.2rem;
 }
 .menu-category__title{
   position:relative;
   font-family:var(--font-body);
-  font-size:1.05rem;
+  font-size:1.08rem;
   font-weight:700;
   color:var(--green-900);
   padding-left:0.8rem;
@@ -233,6 +281,12 @@ body.is-store-closed .menu-card{opacity:.62; cursor:not-allowed;}
   width:3.5px;
   height:1.1em;
   background:var(--green-500);
+}
+.menu-category__sub{
+  font-size:0.82rem;
+  color:var(--grey-700);
+  padding-left:0.8rem;
+  margin:0;
 }
 .menu-category__count{
   font-size:0.76rem;
@@ -249,7 +303,7 @@ body.is-store-closed .menu-card{opacity:.62; cursor:not-allowed;}
   gap:1.1rem;
   padding:0 0 0.75rem;
 }
-.menu-category:last-child .menu-grid{padding-bottom:2rem;}
+.menu-category:last-child .menu-grid{padding-bottom:1.5rem;}
 
 /* Menu Card — Sharp Clean Geometry */
 .menu-card{
@@ -316,6 +370,18 @@ body.is-store-closed .menu-card{opacity:.62; cursor:not-allowed;}
   background:rgba(21,28,23,0.88);
   color:var(--white);
 }
+.menu-card__badge--bestseller{
+  background:#16321F;
+  color:#FFFFFF;
+}
+.menu-card__badge--pedas{
+  background:#9E2A2B;
+  color:#FFFFFF;
+}
+.menu-card__badge--manis{
+  background:#8A5A00;
+  color:#FFFFFF;
+}
 .menu-card__body{
   padding:0.9rem 0.95rem 0.95rem;
   display:flex;
@@ -367,8 +433,8 @@ body.is-store-closed .menu-card{opacity:.62; cursor:not-allowed;}
 @media (max-width:600px){
   .greet{padding:2rem 1rem 1.85rem;}
   .menu-jump-wrap{top:58px; padding:0.55rem 1rem;}
-  .menu-section{padding:1.5rem 1rem 0; scroll-margin-top:120px;}
-  .menu-section__title{font-size:1.45rem;}
+  .menu-catalog{padding:0.25rem 1rem 2rem;}
+  .menu-category{padding-top:1.45rem; scroll-margin-top:124px;}
   .menu-grid{grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0.7rem;}
   .menu-card__body{padding:0.75rem 0.8rem 0.85rem;}
   .menu-card__name{font-size:0.88rem;}
@@ -789,7 +855,7 @@ body.is-store-closed .menu-card{opacity:.62; cursor:not-allowed;}
 .cek-refresh{font-size:0.74rem; color:var(--grey-500); text-align:right; margin:0.4rem 0;}
 </style>
 </head>
-<body class="<?php echo $storeIsOpen ? '' : 'is-store-closed'; ?>">
+<body class="<?php echo trim(($storeIsOpen ? '' : 'is-store-closed') . ($activeDeviceOrder ? ' has-active-order' : '')); ?>">
 
 <!-- NAVBAR -->
 <nav class="gl-navbar" id="glNavbar">
@@ -832,55 +898,143 @@ body.is-store-closed .menu-card{opacity:.62; cursor:not-allowed;}
 </aside>
 <?php endif; ?>
 
-<!-- NAVIGASI SECTION MENU -->
+<?php if ($activeDeviceOrder !== null): ?>
+<aside class="active-order-notice" role="status">
+  <div>
+    <strong>Kamu masih memiliki pesanan aktif (<?php echo htmlspecialchars($activeDeviceOrder['order_code'], ENT_QUOTES, 'UTF-8'); ?>)</strong>
+    <span>Status saat ini: <b><?php echo htmlspecialchars($activeDeviceOrder['status'], ENT_QUOTES, 'UTF-8'); ?></b> (<?php echo htmlspecialchars($activeDeviceOrder['status_pembayaran'], ENT_QUOTES, 'UTF-8'); ?>). Pesanan baru dapat dibuat setelah pesanan ini selesai.</span>
+  </div>
+  <button type="button" class="btn btn--solid" id="btnCekActiveOrder">Cek Pesanan Aktif</button>
+</aside>
+<?php endif; ?>
+
+<!-- NAVIGASI KATEGORI MENU (1 HALAMAN + AUTO SCROLL-SPY) -->
 <div class="menu-jump-wrap">
-  <nav class="menu-jump" aria-label="Pilih bagian menu">
-    <button type="button" class="is-active" data-menu-target="makanan" aria-pressed="true">Makanan</button>
-    <button type="button" data-menu-target="minuman" aria-pressed="false">Minuman</button>
+  <nav class="menu-jump" id="categoryJumpNav" aria-label="Navigasi kategori menu">
+    <?php if (!empty($sawRecommendations)): ?>
+      <button type="button" class="is-active" data-cat-target="cat-rekomendasi" aria-current="true">Rekomendasi</button>
+    <?php endif; ?>
+    <?php foreach ($orderedCategories as $catIndex => $cat): ?>
+      <?php $isFirstActive = empty($sawRecommendations) && $catIndex === 0; ?>
+      <button type="button"<?php echo $isFirstActive ? ' class="is-active" aria-current="true"' : ''; ?> data-cat-target="cat-<?php echo htmlspecialchars($cat['id'], ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($cat['nama'], ENT_QUOTES, 'UTF-8'); ?></button>
+    <?php endforeach; ?>
   </nav>
 </div>
 
-<!-- MENU MAKANAN DAN MINUMAN -->
-<?php foreach ($kelompokMenu as $keyKelompok => $kelompok): ?>
-  <section class="menu-section" id="<?php echo $keyKelompok; ?>"<?php echo $keyKelompok === 'minuman' ? ' hidden' : ''; ?>>
-    <h2 class="menu-section__title"><?php echo $kelompok['judul']; ?></h2>
-    <?php foreach ($kelompok['kategori'] as $kategori): ?>
-      <?php if (!$menuTerbagi[$keyKelompok][$kategori]) continue; ?>
-      <section class="menu-category">
+<!-- KATALOG MENU 1 HALAMAN: REKOMENDASI SAW (A1) -> KATEGORI MAKANAN -> KATEGORI MINUMAN -->
+<main class="menu-catalog">
+  <?php if (!empty($sawRecommendations)): ?>
+    <section class="menu-category menu-category--saw" id="cat-rekomendasi" data-cat-section="cat-rekomendasi">
+      <div class="menu-category__head">
+        <div class="menu-category__title-group">
+          <h2 class="menu-category__title">Rekomendasi Menu</h2>
+          <p class="menu-category__sub">Dipilih otomatis berdasarkan popularitas, rating pelanggan, dan harga terbaik.</p>
+        </div>
+        <span class="menu-category__count"><?php echo count($sawRecommendations); ?> pilihan</span>
+      </div>
+      <div class="menu-grid">
+        <?php foreach ($sawRecommendations as $rec): ?>
+          <?php
+            $recKelompok = $rec['kelompok'] ?? ($categoryGroupById[$rec['kategori']] ?? 'makanan');
+            $recImage = !empty($rec['gambar'])
+              ? $rec['gambar']
+              : ($kategoriGambar[$rec['kategori']] ?? ($recKelompok === 'makanan'
+                ? 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=640&q=80'
+                : 'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=640&q=80'));
+            $recLabel = $rec['label_rekomendasi'] ?: 'Rekomendasi';
+            $recBadgeClass = 'menu-card__badge';
+            if ($recLabel === 'Best Seller') {
+              $recBadgeClass .= ' menu-card__badge--bestseller';
+            } elseif ($recLabel === 'Menu Pedas') {
+              $recBadgeClass .= ' menu-card__badge--pedas';
+            } elseif ($recLabel === 'Menu Manis') {
+              $recBadgeClass .= ' menu-card__badge--manis';
+            }
+          ?>
+          <div class="menu-card<?php echo !empty($rec['tersedia']) ? '' : ' is-unavailable'; ?>"
+               data-id="<?php echo htmlspecialchars($rec['id'], ENT_QUOTES, 'UTF-8'); ?>"
+               data-nama="<?php echo htmlspecialchars($rec['nama'], ENT_QUOTES, 'UTF-8'); ?>"
+               data-harga="<?php echo (int)$rec['harga']; ?>"
+               data-image="<?php echo htmlspecialchars($recImage, ENT_QUOTES, 'UTF-8'); ?>"
+               data-available="<?php echo !empty($rec['tersedia']) ? '1' : '0'; ?>"
+               data-topping-type="<?php echo htmlspecialchars($recKelompok, ENT_QUOTES, 'UTF-8'); ?>"
+               data-toppings="<?php echo htmlspecialchars(json_encode(array_map(function ($topping) { return ['id' => $topping['id'], 'nama' => $topping['nama'], 'harga' => (int)$topping['harga']]; }, $opsiTopping[$recKelompok] ?? []), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8'); ?>"
+               data-desc="<?php echo htmlspecialchars($kategoriLabel[$rec['kategori']] ?? 'Rekomendasi Menu', ENT_QUOTES, 'UTF-8'); ?>">
+            <div class="menu-card__media">
+              <div class="menu-card__badges">
+                <span class="<?php echo $recBadgeClass; ?>"><?php echo htmlspecialchars($recLabel, ENT_QUOTES, 'UTF-8'); ?></span>
+              </div>
+              <img class="menu-card__image" src="<?php echo htmlspecialchars($recImage, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($rec['nama'], ENT_QUOTES, 'UTF-8'); ?>" loading="lazy">
+            </div>
+            <div class="menu-card__body">
+              <span class="menu-card__name"><?php echo htmlspecialchars($rec['nama'], ENT_QUOTES, 'UTF-8'); ?></span>
+              <div class="menu-card__footer">
+                <span class="menu-card__price">Rp<?php echo number_format((int)$rec['harga'], 0, ',', '.'); ?></span>
+                <span class="menu-card__add" aria-hidden="true">+</span>
+              </div>
+            </div>
+          </div>
+        <?php endforeach; ?>
+      </div>
+    </section>
+  <?php endif; ?>
+
+  <?php if (empty($orderedCategories)): ?>
+    <p class="cek-msg">Belum ada menu yang tersedia saat ini.</p>
+  <?php else: ?>
+    <?php foreach ($orderedCategories as $cat): ?>
+      <?php $keyKelompok = $cat['kelompok']; ?>
+      <section class="menu-category" id="cat-<?php echo htmlspecialchars($cat['id'], ENT_QUOTES, 'UTF-8'); ?>" data-cat-section="cat-<?php echo htmlspecialchars($cat['id'], ENT_QUOTES, 'UTF-8'); ?>">
         <div class="menu-category__head">
-          <h3 class="menu-category__title"><?php echo htmlspecialchars($kategoriLabel[$kategori], ENT_QUOTES, 'UTF-8'); ?></h3>
-          <span class="menu-category__count"><?php echo count($menuTerbagi[$keyKelompok][$kategori]); ?> menu</span>
+          <h2 class="menu-category__title"><?php echo htmlspecialchars($cat['nama'], ENT_QUOTES, 'UTF-8'); ?></h2>
+          <span class="menu-category__count"><?php echo count($cat['items']); ?> menu</span>
         </div>
         <div class="menu-grid">
-          <?php foreach ($menuTerbagi[$keyKelompok][$kategori] as $item): ?>
+          <?php foreach ($cat['items'] as $item): ?>
             <?php
               $itemImage = !empty($item['gambar'])
                 ? $item['gambar']
                 : ($kategoriGambar[$item['kategori']] ?? ($keyKelompok === 'makanan'
                   ? 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=640&q=80'
                   : 'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=640&q=80'));
+              $sawInfo = $sawScoresById[$item['id']] ?? null;
+              $sawBadge = ($item['tersedia'] && is_array($sawInfo) && !empty($sawInfo['label_rekomendasi']))
+                ? $sawInfo['label_rekomendasi']
+                : null;
+              $sawBadgeClass = 'menu-card__badge';
+              if ($sawBadge === 'Best Seller') {
+                $sawBadgeClass .= ' menu-card__badge--bestseller';
+              } elseif ($sawBadge === 'Menu Pedas') {
+                $sawBadgeClass .= ' menu-card__badge--pedas';
+              } elseif ($sawBadge === 'Menu Manis') {
+                $sawBadgeClass .= ' menu-card__badge--manis';
+              }
             ?>
             <div class="menu-card<?php echo $item['tersedia'] ? '' : ' is-unavailable'; ?>" data-id="<?php echo htmlspecialchars($item['id'], ENT_QUOTES, 'UTF-8'); ?>"
-                 data-nama="<?php echo htmlspecialchars($item['nama']); ?>"
-                 data-harga="<?php echo $item['harga']; ?>"
+                 data-nama="<?php echo htmlspecialchars($item['nama'], ENT_QUOTES, 'UTF-8'); ?>"
+                 data-harga="<?php echo (int)$item['harga']; ?>"
                  data-image="<?php echo htmlspecialchars($itemImage, ENT_QUOTES, 'UTF-8'); ?>"
                  data-available="<?php echo $item['tersedia'] ? '1' : '0'; ?>"
-                 data-topping-type="<?php echo $keyKelompok; ?>"
-                 data-toppings="<?php echo htmlspecialchars(json_encode(array_map(function ($topping) { return ['id' => $topping['id'], 'nama' => $topping['nama'], 'harga' => (int)$topping['harga']]; }, $opsiTopping[$keyKelompok]), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8'); ?>"
-                 data-desc="<?php echo htmlspecialchars($kategoriLabel[$item['kategori']] ?? ''); ?>">
+                 data-topping-type="<?php echo htmlspecialchars($keyKelompok, ENT_QUOTES, 'UTF-8'); ?>"
+                 data-toppings="<?php echo htmlspecialchars(json_encode(array_map(function ($topping) { return ['id' => $topping['id'], 'nama' => $topping['nama'], 'harga' => (int)$topping['harga']]; }, $opsiTopping[$keyKelompok] ?? []), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8'); ?>"
+                 data-desc="<?php echo htmlspecialchars($kategoriLabel[$item['kategori']] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
               <div class="menu-card__media">
-                <?php if (!$item['tersedia'] || !empty($item['favorit'])): ?>
+                <?php if (!$item['tersedia'] || $sawBadge !== null || !empty($item['favorit'])): ?>
                 <div class="menu-card__badges">
                   <?php if (!$item['tersedia']): ?><span class="menu-card__badge menu-card__badge--soldout">Habis</span><?php endif; ?>
-                  <?php if (!empty($item['favorit'])): ?><span class="menu-card__badge">Favorit</span><?php endif; ?>
+                  <?php if ($sawBadge !== null): ?>
+                    <span class="<?php echo $sawBadgeClass; ?>"><?php echo htmlspecialchars($sawBadge, ENT_QUOTES, 'UTF-8'); ?></span>
+                  <?php elseif (!empty($item['favorit'])): ?>
+                    <span class="menu-card__badge">Favorit</span>
+                  <?php endif; ?>
                 </div>
                 <?php endif; ?>
                 <img class="menu-card__image" src="<?php echo htmlspecialchars($itemImage, ENT_QUOTES, 'UTF-8'); ?>" alt="<?php echo htmlspecialchars($item['nama'], ENT_QUOTES, 'UTF-8'); ?>" loading="lazy">
               </div>
               <div class="menu-card__body">
-                <span class="menu-card__name"><?php echo htmlspecialchars($item['nama']); ?></span>
+                <span class="menu-card__name"><?php echo htmlspecialchars($item['nama'], ENT_QUOTES, 'UTF-8'); ?></span>
                 <div class="menu-card__footer">
-                  <span class="menu-card__price">Rp<?php echo number_format($item['harga'], 0, ',', '.'); ?></span>
+                  <span class="menu-card__price">Rp<?php echo number_format((int)$item['harga'], 0, ',', '.'); ?></span>
                   <span class="menu-card__add" aria-hidden="true">+</span>
                 </div>
               </div>
@@ -889,8 +1043,8 @@ body.is-store-closed .menu-card{opacity:.62; cursor:not-allowed;}
         </div>
       </section>
     <?php endforeach; ?>
-  </section>
-<?php endforeach; ?>
+  <?php endif; ?>
+</main>
 
 <!-- OVERLAY UMUM -->
 <div class="overlay-bg" id="overlayBg"></div>
@@ -1009,6 +1163,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var cart = []; // { id, nama, harga, qty, notes }
   var storeIsOpen = <?php echo $storeIsOpen ? 'true' : 'false'; ?>;
   var storeActivity = <?php echo json_encode($storeActivity, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+  var activeDeviceOrder = <?php echo json_encode($activeDeviceOrder, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
   var currentItem = null; // item yang lagi dibuka di modal
   var currentQty = 1;
   var currentToppings = [];
@@ -1025,20 +1180,75 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  var menuSections = document.querySelectorAll('.menu-section');
-  document.querySelectorAll('.menu-jump button').forEach(function (button) {
+  /* ================= Sticky Category Nav + Auto Scroll-Spy ================= */
+  var catNav = document.getElementById('categoryJumpNav');
+  var catButtons = catNav ? Array.prototype.slice.call(catNav.querySelectorAll('button[data-cat-target]')) : [];
+  var catSections = Array.prototype.slice.call(document.querySelectorAll('[data-cat-section]'));
+  var scrollSpyLockedUntil = 0;
+  var scrollSpyTicking = false;
+
+  function setActiveCategoryChip(targetId) {
+    var activeBtn = null;
+    catButtons.forEach(function (btn) {
+      var isActive = btn.dataset.catTarget === targetId;
+      btn.classList.toggle('is-active', isActive);
+      if (isActive) {
+        btn.setAttribute('aria-current', 'true');
+        activeBtn = btn;
+      } else {
+        btn.removeAttribute('aria-current');
+      }
+    });
+    if (activeBtn && catNav) {
+      var targetLeft = activeBtn.offsetLeft - (catNav.clientWidth / 2) + (activeBtn.offsetWidth / 2);
+      catNav.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+    }
+  }
+
+  catButtons.forEach(function (button) {
     button.addEventListener('click', function () {
-      var targetId = button.dataset.menuTarget;
-      menuSections.forEach(function (section) {
-        section.hidden = section.id !== targetId;
-      });
-      document.querySelectorAll('.menu-jump button').forEach(function (item) {
-        var isActive = item === button;
-        item.classList.toggle('is-active', isActive);
-        item.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-      });
+      var targetId = button.dataset.catTarget;
+      var targetEl = document.getElementById(targetId);
+      if (!targetEl) return;
+      scrollSpyLockedUntil = Date.now() + 650;
+      setActiveCategoryChip(targetId);
+      targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });
+
+  function updateScrollSpy() {
+    scrollSpyTicking = false;
+    if (Date.now() < scrollSpyLockedUntil || catSections.length === 0) return;
+    var navWrap = document.querySelector('.menu-jump-wrap');
+    var navOffset = navWrap ? (navWrap.getBoundingClientRect().bottom + 24) : 150;
+    var atBottom = (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 40);
+    var activeId = catSections[0].id;
+    if (atBottom) {
+      activeId = catSections[catSections.length - 1].id;
+    } else {
+      for (var i = 0; i < catSections.length; i++) {
+        var rect = catSections[i].getBoundingClientRect();
+        if (rect.top <= navOffset) {
+          activeId = catSections[i].id;
+        } else {
+          break;
+        }
+      }
+    }
+    var currentActive = catNav ? catNav.querySelector('button.is-active') : null;
+    if (!currentActive || currentActive.dataset.catTarget !== activeId) {
+      setActiveCategoryChip(activeId);
+    }
+  }
+
+  window.addEventListener('scroll', function () {
+    if (!scrollSpyTicking) {
+      scrollSpyTicking = true;
+      window.requestAnimationFrame(updateScrollSpy);
+    }
+  }, { passive: true });
+  window.addEventListener('resize', updateScrollSpy, { passive: true });
+  updateScrollSpy();
 
   var cards = document.querySelectorAll('.menu-card');
   /* ================= Item modal ================= */
@@ -1186,10 +1396,29 @@ document.addEventListener('DOMContentLoaded', function () {
     updateItemModalSubtotal();
   });
 
+  function openActiveOrderTracker() {
+    if (!activeDeviceOrder || !activeDeviceOrder.order_code) return;
+    var btnCek = document.getElementById('btnCekPesanan');
+    var lookupInput = document.getElementById('cekLookup');
+    var cekForm = document.getElementById('cekForm');
+    if (btnCek) btnCek.click();
+    if (lookupInput) lookupInput.value = activeDeviceOrder.order_code;
+    if (cekForm) cekForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+  }
+
+  var btnCekActiveOrder = document.getElementById('btnCekActiveOrder');
+  if (btnCekActiveOrder) {
+    btnCekActiveOrder.addEventListener('click', openActiveOrderTracker);
+  }
+
   cards.forEach(function (card) {
     card.addEventListener('click', function () {
       if (!storeIsOpen) {
         showStoreClosedNotice();
+        return;
+      }
+      if (activeDeviceOrder && activeDeviceOrder.order_code) {
+        openActiveOrderTracker();
         return;
       }
       if (card.dataset.available === '0') return;
@@ -1400,10 +1629,52 @@ document.addEventListener('DOMContentLoaded', function () {
     orderCaptchaClose.addEventListener('click', closeOrderCaptchaModal);
   }
 
-  document.getElementById('btnLanjutBayar').addEventListener('click', function () {
+  var captchaEnabled = <?php echo GOODLIFE_CAPTCHA_ENABLED ? 'true' : 'false'; ?>;
+  var btnLanjutBayar = document.getElementById('btnLanjutBayar');
+
+  function startCheckoutDirect() {
+    btnLanjutBayar.disabled = true;
+    btnLanjutBayar.textContent = 'Menyiapkan pembayaran...';
+    fetch('api/start_checkout.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: cart, captcha: '' })
+    })
+      .then(function (response) {
+        return response.json().then(function (data) {
+          if (!response.ok || !data.ok) {
+            var error = new Error(data.error || 'Gagal menyiapkan pembayaran.');
+            error.status = response.status;
+            throw error;
+          }
+          return data;
+        });
+      })
+      .then(function (data) {
+        window.location.href = data.redirect;
+      })
+      .catch(function (error) {
+        btnLanjutBayar.disabled = false;
+        btnLanjutBayar.textContent = 'Lanjut ke Pembayaran';
+        if (error.status === 423) {
+          closeCartDrawer();
+          storeIsOpen = false;
+          document.body.classList.add('is-store-closed');
+          showStoreClosedNotice(error.message);
+          return;
+        }
+        window.alert(error.message || 'Terjadi kesalahan, silakan coba lagi.');
+      });
+  }
+
+  btnLanjutBayar.addEventListener('click', function () {
     if (cart.length === 0) return;
     if (!storeIsOpen) {
       showStoreClosedNotice();
+      return;
+    }
+    if (!captchaEnabled) {
+      startCheckoutDirect();
       return;
     }
     closeCartDrawer();

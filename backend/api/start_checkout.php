@@ -8,6 +8,16 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     goodlife_json_response(['ok' => false, 'error' => 'Metode permintaan tidak diizinkan.'], 405);
 }
 
+// Batas 1 perangkat = maksimal 1 pesanan aktif (belum Selesai/Ditolak)
+$activeDeviceOrder = goodlife_get_active_order_from_cookie();
+if ($activeDeviceOrder !== null) {
+    goodlife_json_response([
+        'ok' => false,
+        'active_order_id' => $activeDeviceOrder['order_code'],
+        'error' => 'Perangkat ini masih memiliki pesanan aktif (' . $activeDeviceOrder['order_code'] . ' — ' . $activeDeviceOrder['status'] . '). Selesaikan pesanan tersebut terlebih dahulu sebelum memesan lagi.'
+    ], 409);
+}
+
 $input = json_decode(file_get_contents('php://input'), true);
 $items = is_array($input) ? ($input['items'] ?? null) : null;
 if (!is_array($items) || !$items) {

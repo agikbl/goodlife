@@ -19,6 +19,11 @@ define('GOODLIFE_BACKEND_PATH', __DIR__);
 define('GOODLIFE_DATABASE_PATH', __DIR__ . '/database');
 define('GOODLIFE_FRONTEND_PATH', dirname(__DIR__) . '/frontend');
 
+// Toggle CAPTCHA (ubah ke false hanya saat development lokal)
+if (!defined('GOODLIFE_CAPTCHA_ENABLED')) {
+    define('GOODLIFE_CAPTCHA_ENABLED', true);
+}
+
 // Muat repository dan koneksi database
 require_once GOODLIFE_DATABASE_PATH . '/repository.php';
 
@@ -217,6 +222,9 @@ function goodlife_generate_captcha(string $context = 'customer'): array
  */
 function goodlife_verify_captcha(string $context, ?string $input): bool
 {
+    if (!GOODLIFE_CAPTCHA_ENABLED) {
+        return true;
+    }
     if (session_status() !== PHP_SESSION_ACTIVE) {
         @session_start();
     }
@@ -239,4 +247,116 @@ function goodlife_verify_captcha(string $context, ?string $input): bool
     }
 
     return hash_equals((string)$stored['code'], $userInput);
+}
+
+/**
+ * Kunci HMAC internal untuk menandatangani cookie perangkat (gl_active_order).
+ */
+function goodlife_device_cookie_secret(): string
+{
+    $seed = GOODLIFE_ROOT_PATH . '|goodlife_active_order_v1';
+    $localCfg = GOODLIFE_DATABASE_PATH . '/config.local.php';
+    if (is_file($localCfg)) {
+        $seed .= '|' . @md5_file($localCfg);
+    }
+    return hash('sha256', $seed, true);
+}
+
+/**
+ * Setel cookie HttpOnly bertanda tangan HMAC untuk melacak 1 pesanan aktif per perangkat.
+ */
+function goodlife_set_active_order_cookie(string $orderCode): void
+{
+    $code = strtoupper(trim($orderCode));
+    if ($code === '' || headers_sent()) {
+        return;
+    }
+    $sig = hash_hmac('sha256', $code, goodlife_device_cookie_secret());
+    $value = $code . '.' . $sig;
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+
+    setcookie('gl_active_order', $value, [
+        'expires'  => time() + 86400,
+        'path'     => '/',
+        'secure'   => $isHttps,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    $_COOKIE['gl_active_order'] = $value;
+}
+
+/**
+ * Hapus cookie pesanan aktif perangkat.
+ */
+function goodlife_clear_active_order_cookie(): void
+{
+    unset($_COOKIE['gl_active_order']);
+    if (headers_sent()) {
+        return;
+    }
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    setcookie('gl_active_order', '', [
+        'expires'  => time() - 3600,
+        'path'     => '/',
+        'secure'   => $isHttps,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+}
+
+/**
+ * Baca & verifikasi cookie pesanan aktif perangkat.
+ * Mengembalikan data ringkas pesanan jika masih aktif (belum Selesai / Ditolak),
+ * atau null (serta membersihkan cookie) jika sudah selesai/tidak valid.
+ */
+function goodlife_get_active_order_from_cookie(): ?array
+{
+    $raw = $_COOKIE['gl_active_order'] ?? '';
+    if (!is_string($raw) || strpos($raw, '.') === false) {
+        return null;
+    }
+    [$code, $sig] = explode('.', $raw, 2);
+    $code = strtoupper(trim($code));
+    if ($code === '' || $sig === '') {
+        goodlife_clear_active_order_cookie();
+        return null;
+    }
+    $expectedSig = hash_hmac('sha256', $code, goodlife_device_cookie_secret());
+    if (!hash_equals($expectedSig, $sig)) {
+        goodlife_clear_active_order_cookie();
+        return null;
+    }
+
+    try {
+        $pdo = goodlife_db();
+        $stmt = $pdo->prepare(
+            'SELECT kode_pesanan, status_pesanan, status_pembayaran, total_pembayaran, kode_unik
+             FROM pesanan
+             WHERE kode_pesanan = ?
+             LIMIT 1'
+        );
+        $stmt->execute([$code]);
+        $row = $stmt->fetch();
+        if (!$row) {
+            goodlife_clear_active_order_cookie();
+            return null;
+        }
+        $status = (string)$row['status_pesanan'];
+        if (in_array($status, ['Selesai', 'Ditolak'], true)) {
+            goodlife_clear_active_order_cookie();
+            return null;
+        }
+        return [
+            'order_code'        => (string)$row['kode_pesanan'],
+            'status'            => $status,
+            'status_pembayaran' => (string)$row['status_pembayaran'],
+            'total'             => (int)$row['total_pembayaran'],
+            'kode_unik'         => (int)($row['kode_unik'] ?? 0),
+        ];
+    } catch (Throwable $e) {
+        error_log('Active order cookie lookup failed: ' . $e->getMessage());
+        return null;
+    }
 }

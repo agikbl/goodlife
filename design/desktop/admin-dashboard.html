@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><title>Dashboard &amp; Laporan — Good Life Admin (desktop 1440)</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Karla:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--green-900:#16321F;--green-700:#234A2E;--green-500:#3E7A4F;--grey-100:#F4F5F3;--grey-300:#DEE1DB;--grey-500:#9CA39B;--grey-700:#5B615C;--ink:#1A1D1B;--white:#fff;--red:#9c3428;--amber:#936915;--font-display:'Fraunces',serif;--font-body:'Karla',sans-serif;--radius:14px;--shadow:0 12px 30px rgba(22,50,31,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--grey-100);color:var(--ink);font-family:var(--font-body);-webkit-font-smoothing:antialiased}button,input,select,textarea{font:inherit}a{color:inherit;text-decoration:none}button{cursor:pointer}.admin-shell{min-height:100vh;display:grid;grid-template-columns:245px minmax(0,1fr)}.sidebar{background:var(--green-900);color:var(--white);padding:1.5rem 1rem;display:flex;flex-direction:column;gap:2rem}.brand{display:flex;align-items:center;gap:.55rem;min-width:0;padding:.55rem .65rem;background:rgba(255,255,255,.88);border-radius:12px;box-shadow:0 2px 8px rgba(255,255,255,.18)}.brand__mark{width:38px;height:38px;flex:none;object-fit:contain}.brand__copy{display:grid;gap:.15rem;min-width:0}.brand__name{display:block;width:118px;height:auto;object-fit:contain;object-position:left center}.brand small{display:block;font:500 .8rem var(--font-body);color:var(--green-700)}.nav{display:grid;gap:.4rem}.nav a{padding:.8rem .9rem;border-radius:10px;color:#d8e2da}.nav a:hover,.nav a.is-active{background:rgba(255,255,255,.12);color:#fff}.sidebar-bottom{margin-top:auto;display:grid;gap:.7rem;padding:.6rem}.sidebar-bottom a,.sidebar-bottom button{color:#d8e2da;background:none;border:0;text-align:left;padding:.4rem;font-weight:700}.main{min-width:0;padding:2rem clamp(1rem,3vw,2.5rem) 3rem}.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;margin-bottom:1.6rem}.page-head h1{font:600 clamp(1.8rem,3vw,2.5rem) var(--font-display);color:var(--green-900);margin:0}.page-head p{color:var(--grey-700);margin:.35rem 0 0}.grid{display:grid;gap:1.1rem}.stats{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:1.4rem}.card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.25rem}.stat-label{color:var(--grey-700);font-size:.9rem}.stat-value{display:block;font:600 clamp(1.5rem,3vw,2rem) var(--font-display);color:var(--green-900);margin-top:.45rem}.card-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem}.card h2{font:600 1.35rem var(--font-display);color:var(--green-900);margin:0}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:700px}th,td{text-align:left;padding:.8rem .65rem;border-bottom:1px solid var(--grey-300);vertical-align:middle}th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--grey-700)}td{font-size:.91rem}.muted{color:var(--grey-700)}.badge{display:inline-flex;padding:.3rem .65rem;border-radius:99px;background:var(--grey-100);font-size:.78rem;font-weight:700;color:var(--green-700);white-space:nowrap}.badge--warning{background:#fff3cd;color:var(--amber)}.badge--danger{background:#f8dedb;color:var(--red)}.badge--success{background:#d9eee0;color:#1b6232}.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:999px;padding:.65rem 1rem;font-weight:700;white-space:nowrap}.btn--primary{background:var(--green-900);color:var(--white)}.btn--secondary{background:var(--white);border-color:var(--grey-300);color:var(--green-900)}.btn--danger{background:#fff;color:var(--red);border-color:#e7c5c0}.btn:disabled{opacity:.55;cursor:not-allowed}.actions{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.field{display:grid;gap:.4rem}.field--full{grid-column:1/-1}.field label{font-size:.88rem;font-weight:700;color:var(--green-900)}.field input,.field select,.field textarea{width:100%;border:1px solid var(--grey-300);border-radius:9px;background:#fff;padding:.7rem .8rem}.field textarea{min-height:100px;resize:vertical}.field input[type=checkbox]{width:auto}.help{font-size:.8rem;color:var(--grey-700);margin:0}.alert{padding:.8rem 1rem;border-radius:10px;margin-bottom:1rem;background:#d9eee0;color:#1b6232}.alert--error{background:#f8dedb;color:var(--red)}.empty{padding:2rem;text-align:center;color:var(--grey-700)}.thumb{width:66px;height:54px;object-fit:cover;border-radius:8px;background:var(--grey-100)}.inline-form{display:inline}.login-page{min-height:100vh;display:grid;place-items:center;padding:1rem;background:linear-gradient(135deg,var(--green-900),#315f3d)}.login-card{width:min(430px,100%);background:#fff;border-radius:18px;box-shadow:0 25px 70px rgba(0,0,0,.2);padding:clamp(1.5rem,5vw,2.5rem)}.login-card h1{font:600 2rem var(--font-display);color:var(--green-900);margin:.2rem 0}.login-card>p{color:var(--grey-700);margin:.4rem 0 1.5rem}.login-card .field{margin:1rem 0}.login-card .btn{width:100%;margin-top:.5rem}.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.8rem}.gallery-item{position:relative}.gallery-item img{display:block;width:100%;height:130px;object-fit:cover;border-radius:10px}.gallery-item button{margin-top:.4rem}@media(max-width:850px){.admin-shell{grid-template-columns:1fr}.sidebar{padding:.8rem 1rem;gap:.7rem}.brand{padding:.1rem}.brand small{display:inline;margin-left:.4rem}.nav{display:flex;overflow:auto}.nav a{white-space:nowrap;padding:.6rem .8rem}.sidebar-bottom{display:flex;justify-content:flex-end;margin:0;padding:0}.main{padding:1.2rem 1rem 2rem}}@media(max-width:600px){.stats{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.field--full{grid-column:auto}.page-head{flex-direction:column}.card{padding:1rem}}
+.sidebar{position:sticky;top:0;align-self:start;height:100vh;min-height:0;overflow-y:auto;background:linear-gradient(rgba(22,50,31,.8),rgba(22,50,31,.8)),url('../assets/gud.png') center/cover no-repeat}
+.admin-notifications{display:grid;gap:.5rem;padding:.6rem}
+.admin-notifications button{width:100%;white-space:normal}
+.admin-notifications__status{margin:0;color:#e3ebe4;font-size:.78rem;line-height:1.4}
+.admin-order-toast{position:fixed;z-index:1000;top:1rem;right:1rem;max-width:min(380px,calc(100vw - 2rem));padding:1rem 1.2rem;border-radius:12px;background:var(--green-900);color:#fff;box-shadow:0 12px 30px rgba(0,0,0,.22);font-weight:700}
+@media(max-width:850px){.sidebar{position:static;height:auto;min-height:0;overflow:visible}}
+
+.sidebar{background:linear-gradient(rgba(22,50,31,.8),rgba(22,50,31,.8)),url('assets/gud.png') center/cover no-repeat}
+
+.report-controls{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.2rem}
+.report-tabs{display:flex;gap:.5rem;flex-wrap:wrap}
+.report-tabs a{padding:.55rem .9rem;border:1px solid var(--grey-300);border-radius:999px;background:#fff;color:var(--green-900);font-weight:700}
+.report-tabs a.is-active{background:var(--green-900);border-color:var(--green-900);color:#fff}
+.report-subtitle{color:var(--grey-700);margin:.25rem 0 1rem}
+.report-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(230px,1fr);gap:1.2rem;margin-top:1.2rem}
+.chart{display:flex;align-items:flex-end;gap:.4rem;min-height:190px;overflow-x:auto;padding:.75rem .1rem .2rem}
+.chart__day{flex:1 0 28px;min-width:28px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:.4rem;height:175px}
+.chart__bar{width:min(100%,30px);min-height:3px;border-radius:6px 6px 2px 2px;background:var(--green-500)}
+.chart__value{font-size:.65rem;color:var(--grey-700);white-space:nowrap}
+.chart__label{font-size:.66rem;color:var(--grey-700);white-space:nowrap}
+.best-sellers{list-style:none;margin:0;padding:0}
+.best-sellers li{display:flex;justify-content:space-between;gap:.8rem;padding:.7rem 0;border-bottom:1px solid var(--grey-100)}
+.best-sellers li:last-child{border-bottom:0}
+.best-sellers strong{color:var(--green-900);white-space:nowrap}
+.print-only{display:none}
+.store-status-card{display:flex;align-items:center;justify-content:space-between;gap:1.2rem;flex-wrap:wrap;margin-bottom:1.2rem}
+.store-status-copy{display:grid;gap:.4rem}
+.store-status-copy p{margin:0;color:var(--grey-700)}
+.store-status-badge{display:inline-flex;align-items:center;gap:.45rem;width:max-content;padding:.35rem .7rem;border-radius:999px;background:#d9eee0;color:#1b6232;font-weight:700;font-size:.82rem}
+.store-status-badge.is-closed{background:#f8dedb;color:var(--red)}
+.store-status-form{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.store-status-form input{width:min(260px,70vw);border:1px solid var(--grey-300);border-radius:9px;background:#fff;padding:.68rem .8rem}
+.store-status-message{width:100%;margin:0;color:var(--green-700);font-size:.88rem}
+.store-status-message.is-error{color:var(--red)}
+.store-confirm-backdrop{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:1rem;background:rgba(12,24,16,.56);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.store-confirm-backdrop[hidden]{display:none}
+.store-confirm-dialog{width:min(440px,100%);padding:1.6rem;border-radius:16px;background:#fff;box-shadow:0 24px 70px rgba(0,0,0,.3)}
+.store-confirm-dialog h2{margin:0 0 .65rem;color:var(--green-900)}
+.store-confirm-dialog p{margin:0;color:var(--grey-700);line-height:1.55}
+.store-confirm-actions{display:flex;justify-content:flex-end;gap:.7rem;margin-top:1.5rem}
+@media(max-width:760px){.report-grid{grid-template-columns:1fr}}
+@media print{
+  body{background:#fff!important}
+  .sidebar,.report-controls,.page-head>.btn,.print-hide{display:none!important}
+  .admin-shell{display:block;min-height:0}
+  .main{padding:0!important}
+  .card{box-shadow:none;border:1px solid #ddd;break-inside:avoid}
+  .stats{grid-template-columns:repeat(3,1fr)}
+  .report-grid{grid-template-columns:1.5fr 1fr}
+  .print-only{display:block}
+  .chart{overflow:visible}
+}
+</style></head>
+<body><div class="admin-shell">
+  <aside class="sidebar">
+    <a class="brand" href="#">
+      <img class="brand__mark" src="assets/logo.jpeg" alt="">
+      <span class="brand__copy">
+        <img class="brand__name" src="assets/text_name.jpeg" alt="Good Life">
+        <small>Panel Admin</small>
+      </span>
+    </a>
+    <nav class="nav" aria-label="Navigasi admin">
+      <a href="#" class="is-active">Dashboard</a>
+      <a href="#">Pesanan</a>
+      <a href="#">Katalog Menu</a>
+      <a href="#">Pengaturan</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="admin-notifications">
+        <button class="btn btn--secondary" type="button">Aktifkan notifikasi &amp; suara</button>
+        <p class="admin-notifications__status">Aktifkan untuk menerima pemberitahuan pesanan baru di seluruh halaman admin.</p>
+      </div>
+      <a href="#">Lihat situs</a>
+      <form action="#"><button type="submit">Keluar</button></form>
+    </div>
+  </aside>
+  <main class="main">
+<header class="page-head">
+  <div><h1>Dashboard &amp; Laporan</h1><p>Ringkasan operasional Good Life Parepare.</p></div>
+  <button class="btn btn--primary print-hide" type="button">Cetak / Simpan PDF</button>
+</header>
+<section class="card store-status-card" aria-labelledby="storeStatusTitle">
+  <div class="store-status-copy">
+    <h2 id="storeStatusTitle">Status operasional toko</h2>
+    <span class="store-status-badge" id="storeStatusBadge">Buka</span>
+    <p id="storeActivityText">Menerima pesanan</p>
+  </div>
+  <form class="store-status-form" id="storeStatusForm">
+    <input type="text" id="storeActivity" maxlength="100" aria-label="Keterangan aktivitas saat toko ditutup" placeholder="Contoh: Sedang bersih-bersih" value="">
+    <button class="btn btn--danger" id="storeStatusButton" type="submit" data-next-open="0">Tutup toko</button>
+  </form>
+</section>
+<section class="report-controls print-hide" aria-label="Filter periode laporan">
+  <div class="report-tabs">
+    <a href="#" class="is-active">Harian</a>
+    <a href="#">Mingguan</a>
+    <a href="#">Bulanan</a>
+  </div>
+  <button class="btn btn--secondary" type="button">Ekspor PDF</button>
+</section>
+<p class="report-subtitle">Periode laporan: <strong>11 Nov 2026</strong></p>
+<section class="grid stats" aria-label="Ringkasan toko untuk periode terpilih">
+  <article class="card"><span class="stat-label">Omzet pembayaran lunas</span><strong class="stat-value">Rp1.284.000</strong></article>
+  <article class="card"><span class="stat-label">Jumlah pesanan</span><strong class="stat-value">47</strong></article>
+  <article class="card"><span class="stat-label">Porsi terjual</span><strong class="stat-value">96</strong></article>
+</section>
+<section class="grid stats" aria-label="Status operasional saat ini">
+  <article class="card"><span class="stat-label">Pesanan aktif saat ini</span><strong class="stat-value">6</strong></article>
+</section>
+<div class="report-grid">
+  <section class="card">
+    <div class="card-head"><h2>Omzet per jam pemesanan</h2></div>
+    <div class="chart" role="img" aria-label="Grafik omzet per jam pemesanan">
+<div class="chart__day" title="15:00–16:00: Rp62.000, 3 pesanan"><span class="chart__value">Rp62.000</span><div class="chart__bar" style="height:34px"></div><span class="chart__label">15:00–16:00</span></div>
+<div class="chart__day" title="16:00–17:00: Rp118.000, 5 pesanan"><span class="chart__value">Rp118.000</span><div class="chart__bar" style="height:65px"></div><span class="chart__label">16:00–17:00</span></div>
+<div class="chart__day" title="17:00–18:00: Rp154.000, 6 pesanan"><span class="chart__value">Rp154.000</span><div class="chart__bar" style="height:85px"></div><span class="chart__label">17:00–18:00</span></div>
+<div class="chart__day" title="18:00–19:00: Rp246.000, 9 pesanan"><span class="chart__value">Rp246.000</span><div class="chart__bar" style="height:135px"></div><span class="chart__label">18:00–19:00</span></div>
+<div class="chart__day" title="19:00–20:00: Rp188.000, 7 pesanan"><span class="chart__value">Rp188.000</span><div class="chart__bar" style="height:103px"></div><span class="chart__label">19:00–20:00</span></div>
+<div class="chart__day" title="20:00–21:00: Rp212.000, 8 pesanan"><span class="chart__value">Rp212.000</span><div class="chart__bar" style="height:116px"></div><span class="chart__label">20:00–21:00</span></div>
+<div class="chart__day" title="21:00–22:00: Rp164.000, 5 pesanan"><span class="chart__value">Rp164.000</span><div class="chart__bar" style="height:90px"></div><span class="chart__label">21:00–22:00</span></div>
+<div class="chart__day" title="22:00–23:00: Rp140.000, 4 pesanan"><span class="chart__value">Rp140.000</span><div class="chart__bar" style="height:77px"></div><span class="chart__label">22:00–23:00</span></div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Menu terlaris</h2></div>
+    <ol class="best-sellers">
+<li><span>Kebab Mini</span><strong>28 porsi</strong></li>
+<li><span>Kebab Beef</span><strong>21 porsi</strong></li>
+<li><span>Kebab Sosis</span><strong>18 porsi</strong></li>
+<li><span>Dark Choco</span><strong>12 porsi</strong></li>
+<li><span>Burger Crispy</span><strong>9 porsi</strong></li>
+    </ol>
+  </section>
+</div>
+<section class="card" style="margin-top:1.2rem">
+  <div class="card-head"><h2>Rekap transaksi</h2><a class="btn btn--secondary print-hide" href="#">Kelola pesanan</a></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID Pesanan</th><th>Tanggal</th><th>Pelanggan</th><th>Item</th><th>Total</th><th>Pembayaran</th><th>Status</th></tr></thead>
+      <tbody>
+<tr><td><strong>ORD261111047</strong></td><td>2026-11-11 21:42</td>
+<td>Nadya A.<br><span class="muted">6285173087797</span></td><td>2 porsi</td><td>Rp30.000</td>
+<td><strong>QRIS</strong><br><span class="badge badge--success">Lunas</span></td>
+<td><span class="badge ">Diantarkan</span></td></tr>
+<tr><td><strong>ORD261111046</strong></td><td>2026-11-11 21:15</td>
+<td>Fikri R.<br><span class="muted">6281234567890</span></td><td>3 porsi</td><td>Rp46.000</td>
+<td><strong>Tunai</strong><br><span class="badge badge--success">Lunas</span></td>
+<td><span class="badge ">Diproses</span></td></tr>
+<tr><td><strong>ORD261111045</strong></td><td>2026-11-11 20:48</td>
+<td>Wulan S.<br><span class="muted">6285251112222</span></td><td>1 porsi</td><td>Rp15.000</td>
+<td><strong>QRIS</strong><br><span class="badge badge--success">Lunas</span></td>
+<td><span class="badge ">Siap Diambil</span></td></tr>
+<tr><td><strong>ORD261111044</strong></td><td>2026-11-11 20:21</td>
+<td>Dirga S.<br><span class="muted">6281199887766</span></td><td>4 porsi</td><td>Rp67.000</td>
+<td><strong>QRIS</strong><br><span class="badge badge--warning">Belum dibayar</span></td>
+<td><span class="badge badge--warning">Diterima</span></td></tr>
+<tr><td><strong>ORD261111043</strong></td><td>2026-11-11 19:57</td>
+<td>Agikk<br><span class="muted">6285173087797</span></td><td>2 porsi</td><td>Rp28.000</td>
+<td><strong>Tunai</strong><br><span class="badge badge--success">Lunas</span></td>
+<td><span class="badge badge--success">Selesai</span></td></tr>
+<tr><td><strong>ORD261111042</strong></td><td>2026-11-11 19:32</td>
+<td>Rani M.<br><span class="muted">6285244556677</span></td><td>1 porsi</td><td>Rp7.000</td>
+<td><strong>QRIS</strong><br><span class="badge badge--success">Lunas</span></td>
+<td><span class="badge badge--success">Selesai</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+  </main>
+</div></body></html>

@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844" fill="none">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Karla:wght@400;500;600;700&amp;display=swap');
+      .font-title { font-family: 'Fraunces', serif; }
+      .font-body { font-family: 'Karla', sans-serif; }
+    </style>
+    <filter id="pay-card-shadow" x="-4%" y="-2%" width="108%" height="108%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#16321F" flood-opacity="0.06" />
+    </filter>
+    <filter id="pay-bottom-shadow" x="-2%" y="-6%" width="104%" height="115%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="-4" stdDeviation="8" flood-color="#16321F" flood-opacity="0.08" />
+    </filter>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="390" height="844" fill="#F7F4EE" rx="40"/>
+
+  <!-- Status Bar (iOS) -->
+  <g id="status-bar">
+    <text x="32" y="32" fill="#16321F" class="font-body" font-size="14" font-weight="700">09:41</text>
+    <path d="M315 24h3v8h-3zm5-2h3v10h-3zm5-3h3v13h-3zm5-3h3v16h-3z" fill="#16321F"/>
+    <path d="M336 21c-2 0-3.5 1-4.5 2l4.5 5.5 4.5-5.5c-1-1-2.5-2-4.5-2z" fill="#16321F"/>
+    <rect x="348" y="22" width="20" height="10" rx="3" stroke="#16321F" stroke-width="1.5" fill="none"/>
+    <rect x="350" y="24" width="12" height="6" rx="1.5" fill="#16321F"/>
+    <path d="M369 25v4" stroke="#16321F" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- App Header with Back & Step -->
+  <g id="header">
+    <rect x="20" y="50" width="36" height="36" rx="10" fill="#FFFFFF" stroke="#DEE1DB" stroke-width="1"/>
+    <path d="M40 68l-5-5 5-5" stroke="#16321F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    
+    <text x="68" y="73" fill="#16321F" class="font-title" font-size="18" font-weight="700">Pembayaran</text>
+
+    <!-- Step Progress Indicator -->
+    <g transform="translate(280, 56)">
+      <circle cx="12" cy="12" r="10" fill="#3E7A4F"/>
+      <path d="M8 12l3 3 5-5" stroke="#FFFFFF" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <line x1="24" y1="12" x2="44" y2="12" stroke="#16321F" stroke-width="2"/>
+      <circle cx="56" cy="12" r="10" fill="#16321F"/>
+      <text x="53" y="16" fill="#FFFFFF" class="font-body" font-size="11" font-weight="700">2</text>
+    </g>
+  </g>
+
+  <!-- Card 1: Order Summary -->
+  <g id="card-summary" transform="translate(20, 100)">
+    <rect width="350" height="128" rx="16" fill="#FFFFFF" stroke="#DEE1DB" stroke-width="1" filter="url(#pay-card-shadow)"/>
+    <text x="16" y="28" fill="#16321F" class="font-title" font-size="14" font-weight="700">Ringkasan Item</text>
+    <line x1="16" y1="40" x2="334" y2="40" stroke="#F4F5F3" stroke-width="1"/>
+    
+    <!-- Item 1 -->
+    <text x="16" y="62" fill="#16321F" class="font-body" font-size="13" font-weight="600">1x Kebab Beef Spesial</text>
+    <text x="268" y="62" fill="#16321F" class="font-body" font-size="13" font-weight="600">Rp 25.000</text>
+    <text x="16" y="78" fill="#888D82" class="font-body" font-size="11">+ Pedas Sedang, Mayo Ekstra</text>
+
+    <!-- Item 2 -->
+    <text x="16" y="104" fill="#16321F" class="font-body" font-size="13" font-weight="600">1x Cheese Burger Melt</text>
+    <text x="268" y="104" fill="#16321F" class="font-body" font-size="13" font-weight="600">Rp 28.000</text>
+  </g>
+
+  <!-- Card 2: Customer & Delivery Info Form -->
+  <g id="card-customer" transform="translate(20, 242)">
+    <rect width="350" height="195" rx="16" fill="#FFFFFF" stroke="#DEE1DB" stroke-width="1" filter="url(#pay-card-shadow)"/>
+    <text x="16" y="28" fill="#16321F" class="font-title" font-size="14" font-weight="700">Data Pemesan</text>
+
+    <!-- Switcher Dine-In vs Takeaway -->
+    <rect x="16" y="42" width="318" height="38" rx="10" fill="#F4F5F3"/>
+    <rect x="18" y="44" width="156" height="34" rx="8" fill="#16321F"/>
+    <text x="54" y="66" fill="#FFFFFF" class="font-body" font-size="12" font-weight="700">🍽️ Makan di Sini</text>
+    <text x="214" y="66" fill="#888D82" class="font-body" font-size="12" font-weight="500">🛍️ Bawa Pulang</text>
+
+    <!-- Input Nama -->
+    <text x="16" y="104" fill="#16321F" class="font-body" font-size="11" font-weight="700">Nama Pemesan</text>
+    <rect x="16" y="112" width="318" height="38" rx="8" fill="#FFFFFF" stroke="#DEE1DB" stroke-width="1"/>
+    <text x="28" y="136" fill="#16321F" class="font-body" font-size="13">Kak Agik (Agiksopan)</text>
+
+    <!-- Input Nomor Meja -->
+    <text x="16" y="168" fill="#16321F" class="font-body" font-size="11" font-weight="700">Nomor Meja</text>
+    <rect x="16" y="174" width="140" height="36" rx="8" fill="#FFFFFF" stroke="#DEE1DB" stroke-width="1"/>
+    <text x="28" y="197" fill="#16321F" class="font-body" font-size="13" font-weight="600">Meja 04</text>
+    <text x="168" y="196" fill="#888D82" class="font-body" font-size="11">Area Outdoor Lantai 1</text>
+  </g>
+
+  <!-- Card 3: Payment Method Selector -->
+  <g id="card-payment" transform="translate(20, 452)">
+    <rect width="350" height="156" rx="16" fill="#FFFFFF" stroke="#DEE1DB" stroke-width="1" filter="url(#pay-card-shadow)"/>
+    <text x="16" y="26" fill="#16321F" class="font-title" font-size="14" font-weight="700">Metode Pembayaran</text>
+
+    <!-- Option 1: QRIS Dinamis (Selected) -->
+    <rect x="16" y="40" width="318" height="48" rx="10" fill="#F0F5F1" stroke="#16321F" stroke-width="1.8"/>
+    <circle cx="36" cy="64" r="8" fill="#16321F"/>
+    <circle cx="36" cy="64" r="3.5" fill="#FFFFFF"/>
+    <text x="54" y="68" fill="#16321F" class="font-body" font-size="13" font-weight="700">QRIS Dinamis</text>
+    <rect x="142" y="54" width="68" height="20" rx="6" fill="#3E7A4F"/>
+    <text x="148" y="68" fill="#FFFFFF" class="font-body" font-size="10" font-weight="700">OTOMATIS</text>
+    <text x="280" y="68" fill="#888D82" class="font-body" font-size="16">📱</text>
+
+    <!-- Option 2: Cash / Tunai -->
+    <rect x="16" y="96" width="318" height="48" rx="10" fill="#FFFFFF" stroke="#DEE1DB" stroke-width="1"/>
+    <circle cx="36" cy="120" r="8" stroke="#DEE1DB" stroke-width="1.5" fill="none"/>
+    <text x="54" y="124" fill="#3B3E36" class="font-body" font-size="13" font-weight="500">Tunai di Kasir</text>
+    <text x="280" y="124" fill="#888D82" class="font-body" font-size="16">💵</text>
+  </g>
+
+  <!-- Card 4: Price Breakdown -->
+  <g id="card-breakdown" transform="translate(20, 620)">
+    <rect width="350" height="84" rx="14" fill="#FFFFFF" stroke="#DEE1DB" stroke-width="1"/>
+    <text x="16" y="24" fill="#888D82" class="font-body" font-size="12">Subtotal Pesanan</text>
+    <text x="276" y="24" fill="#16321F" class="font-body" font-size="12" font-weight="600">Rp 53.000</text>
+    
+    <text x="16" y="44" fill="#888D82" class="font-body" font-size="12">Biaya Layanan &amp; Pajak</text>
+    <text x="282" y="44" fill="#16321F" class="font-body" font-size="12" font-weight="600">Rp 2.000</text>
+
+    <line x1="16" y1="54" x2="334" y2="54" stroke="#F4F5F3" stroke-width="1"/>
+    <text x="16" y="72" fill="#16321F" class="font-title" font-size="13" font-weight="700">Total Pembayaran</text>
+    <text x="264" y="72" fill="#16321F" class="font-title" font-size="15" font-weight="700">Rp 55.000</text>
+  </g>
+
+  <!-- Sticky Bottom CTA -->
+  <g id="bottom-action" transform="translate(0, 718)">
+    <rect width="390" height="126" fill="#FFFFFF" filter="url(#pay-bottom-shadow)"/>
+    <line x1="0" y1="0" x2="390" y2="0" stroke="#DEE1DB" stroke-width="1"/>
+
+    <rect x="20" y="14" width="350" height="52" rx="14" fill="#16321F"/>
+    <text x="195" y="46" fill="#FFFFFF" class="font-body" font-size="15" font-weight="700" text-anchor="middle">Bayar via QRIS • Rp 55.000</text>
+    <text x="195" y="84" fill="#888D82" class="font-body" font-size="11" text-anchor="middle">🔒 Terintegrasi Gateway Pembayaran Realtime Good Life</text>
+    
+    <rect x="128" y="110" width="134" height="4" rx="2" fill="#16321F"/>
+  </g>
+</svg>

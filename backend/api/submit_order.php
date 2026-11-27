@@ -15,6 +15,16 @@ if (!is_array($draft) || !isset($draft['token'], $draft['items'], $draft['expire
     goodlife_json_response(['ok' => false, 'error' => 'Sesi pembayaran tidak valid atau sudah kedaluwarsa. Mulai kembali dari keranjang pesanan.'], 403);
 }
 
+// Batas 1 perangkat = maksimal 1 pesanan aktif (belum Selesai/Ditolak)
+$activeDeviceOrder = goodlife_get_active_order_from_cookie();
+if ($activeDeviceOrder !== null) {
+    goodlife_json_response([
+        'ok' => false,
+        'active_order_id' => $activeDeviceOrder['order_code'],
+        'error' => 'Perangkat ini masih memiliki pesanan aktif (' . $activeDeviceOrder['order_code'] . ' — ' . $activeDeviceOrder['status'] . '). Selesaikan pesanan tersebut terlebih dahulu sebelum memesan lagi.'
+    ], 409);
+}
+
 try {
     $store = goodlife_db_store();
 } catch (Throwable $error) {
@@ -101,10 +111,14 @@ if ($metodeBayar === 'qris') {
 
 $qrisPayload = null;
 $batasWaktuQris = null;
+$kodeUnik = 0;
+$qrisAmountWithCode = $qrisAmount;
 if ($qrisAmount > 0) {
+    $kodeUnik = goodlife_db_generate_unique_code(100);
+    $qrisAmountWithCode = $qrisAmount + $kodeUnik;
     try {
         $qrisConfig = goodlife_db_qris_settings();
-        $qrisPayload = goodlife_generate_dynamic_qris((string)($qrisConfig['payload'] ?? ''), $qrisAmount);
+        $qrisPayload = goodlife_generate_dynamic_qris((string)($qrisConfig['payload'] ?? ''), $qrisAmountWithCode);
     } catch (Throwable $e) {
         error_log('QRIS settings read failed: ' . $e->getMessage());
     }
@@ -132,7 +146,7 @@ $newOrder = [
     'total'             => $total,
     'status'            => 'Diterima',
     'status_pembayaran' => 'Belum dibayar',
-    'kode_unik'         => 0,
+    'kode_unik'         => $kodeUnik,
     'batas_waktu_qris'  => $batasWaktuQris,
 ];
 
@@ -143,9 +157,13 @@ try {
     goodlife_json_response(['ok' => false, 'error' => 'Pesanan gagal disimpan.'], 500);
 }
 
+// Kunci perangkat ke 1 pesanan aktif melalui cookie HttpOnly bertanda tangan HMAC
+goodlife_set_active_order_cookie((string)$newOrder['id']);
+
 if ($qrisPayload !== null) {
     $newOrder['qris_payload'] = $qrisPayload;
-    $newOrder['qris_amount'] = $qrisAmount;
+    $newOrder['qris_amount'] = $qrisAmountWithCode;
+    $newOrder['kode_unik'] = $kodeUnik;
     $newOrder['qris_expires_in'] = 900;
 }
 

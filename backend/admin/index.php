@@ -6,7 +6,8 @@ $period = $_GET['periode'] ?? 'hari';
 if (!in_array($period, ['hari', 'minggu', 'bulan'], true)) {
     $period = 'hari';
 }
-$today = new DateTimeImmutable('today');
+$businessTz = new DateTimeZone('Asia/Makassar');
+$today = new DateTimeImmutable('today', $businessTz);
 if ($period === 'minggu') {
     $rangeStart = $today->modify('monday this week');
     $rangeEnd = $rangeStart->modify('+6 days');
@@ -51,11 +52,13 @@ if ($operatingMinutes <= 0) {
 }
 if ($period === 'hari') {
     for ($offset = 0; $offset < $operatingMinutes; $offset += 60) {
-        $hourlyTotals[intdiv($offset, 60)] = [
+        $slotStart = ($openingMinutes + $offset) % (24 * 60);
+        $slotHour = intdiv($slotStart, 60);
+        $hourlyTotals[$slotHour] = [
             'revenue' => 0,
             'orders' => 0,
-            'start' => $offset,
-            'end' => min($offset + 60, $operatingMinutes),
+            'start_min' => $slotStart,
+            'end_min' => ($slotStart + min(60, $operatingMinutes - $offset)) % (24 * 60),
         ];
     }
 } else {
@@ -77,21 +80,21 @@ foreach ($allOrders as $order) {
     }
     $orderTime = substr((string)($order['tanggal'] ?? ''), 11, 5);
     $orderHour = null;
-    if ($period === 'hari' && preg_match('/^([01][0-9]|2[0-3]):[0-5][0-9]$/', $orderTime)) {
-        $orderMinutes = ((int)substr($orderTime, 0, 2) * 60) + (int)substr($orderTime, 3, 2);
-        $operatingOffset = $orderMinutes - $openingMinutes;
-        if ($operatingOffset < 0) {
-            $operatingOffset += 24 * 60;
+    if ($period === 'hari') {
+        if (preg_match('/^([01][0-9]|2[0-3]):[0-5][0-9]$/', $orderTime)) {
+            $orderHour = (int)substr($orderTime, 0, 2);
+            if (!isset($hourlyTotals[$orderHour])) {
+                $hourlyTotals[$orderHour] = [
+                    'revenue' => 0,
+                    'orders' => 0,
+                    'start_min' => $orderHour * 60,
+                    'end_min' => (($orderHour + 1) % 24) * 60,
+                ];
+            }
+            $hourlyTotals[$orderHour]['orders']++;
         }
-        if ($operatingOffset >= $operatingMinutes) {
-            continue;
-        }
-        $orderHour = intdiv($operatingOffset, 60);
-        $hourlyTotals[$orderHour]['orders']++;
-    } elseif ($period !== 'hari') {
-        $dailyTotals[$orderDate]['orders']++;
     } else {
-        continue;
+        $dailyTotals[$orderDate]['orders']++;
     }
     $ordersInRange[] = $order;
     $orderCount++;
@@ -117,11 +120,14 @@ foreach ($allOrders as $order) {
     }
 }
 
+if ($period === 'hari') {
+    ksort($hourlyTotals);
+}
 $chartTotals = $period === 'hari' ? $hourlyTotals : $dailyTotals;
 arsort($bestSellers);
 $bestSellers = array_slice($bestSellers, 0, 5, true);
 $maxDailyRevenue = max(array_merge([0], array_column($chartTotals, 'revenue')));
-$recentOrders = array_reverse($ordersInRange);
+$recentOrders = $ordersInRange;
 $pageTitle = 'Dashboard';
 $activePage = 'dashboard';
 require __DIR__ . '/includes/header.php';
@@ -247,9 +253,8 @@ require __DIR__ . '/includes/header.php';
         <?php $barHeight = $maxDailyRevenue > 0 ? max(3, (int)round($totals['revenue'] / $maxDailyRevenue * 135)) : 3; ?>
         <?php
           if ($period === 'hari') {
-              $slot = $totals;
-              $slotStart = ($openingMinutes + $slot['start']) % (24 * 60);
-              $slotEnd = ($openingMinutes + $slot['end']) % (24 * 60);
+              $slotStart = (int)($totals['start_min'] ?? 0);
+              $slotEnd = (int)($totals['end_min'] ?? (($slotStart + 60) % (24 * 60)));
               $chartLabel = sprintf('%02d:%02d–%02d:%02d',
                   intdiv($slotStart, 60), $slotStart % 60,
                   intdiv($slotEnd, 60), $slotEnd % 60);

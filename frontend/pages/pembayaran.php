@@ -4,7 +4,8 @@ session_start();
 require_once dirname(__DIR__, 2) . '/backend/bootstrap.php';
 
 $draft = $_SESSION['checkout_draft'] ?? null;
-if (!is_array($draft) || !isset($draft['items'], $draft['token'], $draft['expires_at']) ||
+if (goodlife_get_active_order_from_cookie() !== null ||
+    !is_array($draft) || !isset($draft['items'], $draft['token'], $draft['expires_at']) ||
     $draft['expires_at'] < time() || empty($draft['items'])) {
     header('Location: pesan.php');
     exit;
@@ -277,28 +278,35 @@ h2{font-size:clamp(1.22rem, 2.8vw, 1.45rem); margin-bottom:1rem;}
   font-size:1.75rem;
   color:var(--green-900);
   font-weight:700;
-  margin:0.45rem 0;
+  margin:0.45rem 0 0.25rem;
+}
+.payment-box__unique{
+  font-size:0.82rem;
+  font-weight:700;
+  color:var(--green-700);
+  margin:0 0 0.55rem;
 }
 .payment-box__timer{
-  display:inline-block;
-  font-size:0.82rem;
+  display:table;
+  font-size:0.84rem;
   font-weight:700;
   color:var(--green-900);
   background:var(--white);
   border:1px solid var(--border-subtle);
-  padding:0.3rem 0.75rem;
+  padding:0.35rem 0.85rem;
   border-radius:var(--radius);
-  margin-bottom:0.9rem;
+  margin:0 auto 0.9rem;
 }
 .qris-frame{
-  display:inline-flex;
+  display:flex;
   align-items:center;
   justify-content:center;
+  width:fit-content;
   background:var(--white);
   padding:1rem;
   border:1.5px solid var(--border-subtle);
   border-radius:var(--radius);
-  margin:0.4rem auto 0.9rem;
+  margin:0.6rem auto 0.85rem;
   min-width:248px;
   min-height:248px;
 }
@@ -414,18 +422,20 @@ h2{font-size:clamp(1.22rem, 2.8vw, 1.45rem); margin-bottom:1rem;}
     <div class="step" data-step="4">
       <div class="status-tracker" id="confirmationTracker"></div>
 
-      <!-- Kotak Pembayaran QRIS Dinamis -->
+      <!-- Kotak Pembayaran QRIS -->
       <div id="qrisPayment" class="payment-box" hidden>
-        <h2>Scan QRIS Dinamis</h2>
+        <h2>QRIS</h2>
         <p class="intro" style="margin-bottom:.5rem;font-size:.88rem">Scan kode di bawah dengan aplikasi e-wallet atau m-banking. Nominal sudah otomatis terisi.</p>
         <p class="payment-box__amount" id="qrisAmount"></p>
-        <div class="payment-box__timer" id="qrisTimer">Batas waktu: 15:00</div>
+        <p class="payment-box__unique" id="qrisUniqueNote" hidden></p>
         <div class="qris-frame" id="qrisCanvasWrap"></div>
+        <div class="payment-box__timer" id="qrisTimer">Batas waktu: 15:00</div>
         <div class="qris-actions">
           <button type="button" class="btn btn--ghost" id="qrisDownloadBtn">Simpan gambar QRIS</button>
         </div>
         <div style="margin-top:.8rem;padding-top:.8rem;border-top:1px solid var(--border-subtle)">
           <p class="payment-box__status" id="qrisStatus">Menunggu konfirmasi pembayaran QRIS...</p>
+          <p class="hint" style="margin:.4rem 0 0;font-size:.78rem">Tidak perlu unggah bukti transfer — status pembayaran diverifikasi oleh kasir.</p>
         </div>
       </div>
 
@@ -553,12 +563,22 @@ document.addEventListener('DOMContentLoaded', function () {
     var box = document.getElementById('qrisPayment');
     var status = document.getElementById('qrisStatus');
     var amount = document.getElementById('qrisAmount');
+    var uniqueNote = document.getElementById('qrisUniqueNote');
     var timerEl = document.getElementById('qrisTimer');
     var wrap = document.getElementById('qrisCanvasWrap');
     var dlBtn = document.getElementById('qrisDownloadBtn');
 
     box.hidden = false;
     amount.textContent = rupiah(order.qris_amount || order.total);
+    if (uniqueNote) {
+      var kodeUnik = Number(order.kode_unik || 0);
+      if (kodeUnik > 0) {
+        uniqueNote.textContent = 'Termasuk kode unik +Rp' + kodeUnik + ' untuk pencocokan mutasi oleh kasir';
+        uniqueNote.hidden = false;
+      } else {
+        uniqueNote.hidden = true;
+      }
+    }
     wrap.innerHTML = '';
 
     if (order.qris_payload && typeof QRCode !== 'undefined') {
