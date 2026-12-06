@@ -504,7 +504,7 @@ function goodlife_db_create_order(array $order)
     try {
         $createdAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $businessDate = $createdAt->setTimezone(new DateTimeZone('Asia/Makassar'));
-        $temporaryCode = 'TMP' . bin2hex(random_bytes(16));
+        $temporaryCode = 'TMP' . bin2hex(random_bytes(12));
         $insertOrder = $pdo->prepare(
             'INSERT INTO pesanan (
                 kode_pesanan, nama_pelanggan, jenis_kelamin, nomor_whatsapp, metode_pengiriman,
