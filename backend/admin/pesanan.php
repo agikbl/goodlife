@@ -184,6 +184,9 @@ function renderOrders(orders) {
     var rejectButton = canReject
       ? '<button type="button" class="btn btn--danger" data-order-action="reject" data-order-id="' + escapeText(order.id) + '">Tolak pesanan</button>'
       : '';
+    var restoreButton = order.status === 'Ditolak'
+      ? '<button type="button" class="btn btn--secondary" data-order-action="restore" data-order-id="' + escapeText(order.id) + '">Batalkan penolakan</button>'
+      : '';
     var paymentStatus = order.status_pembayaran || 'Belum dibayar';
     var paidButton = (paymentStatus !== 'Lunas' && order.status !== 'Ditolak')
       ? '<button type="button" class="btn btn--secondary" data-order-action="paid" data-order-id="' + escapeText(order.id) + '">Tandai lunas</button>'
@@ -231,7 +234,7 @@ function renderOrders(orders) {
       '<td data-label="Total"><strong>' + escapeText(formatMoney(order.total)) + '</strong></td>' +
       '<td data-label="Pembayaran"><div class="orders-pay-cell"><span class="badge ' + methodBadgeClass + '">' + escapeText(methodLabel) + '</span><span class="badge ' + (paymentStatus === 'Lunas' ? 'badge--success' : 'badge--warning') + '">' + escapeText(paymentStatus) + '</span>' + uniqueCodeHtml + shippingPaymentInfo + '</div></td>' +
       '<td data-label="Status"><span class="badge ' + statusBadgeClass + '">' + escapeText(orderStatus(order)) + '</span></td>' +
-      '<td data-label="Aksi" class="td-stack"><div class="actions">' + statusButton + paidButton + route + copyButton + rejectButton + '</div></td>';
+      '<td data-label="Aksi" class="td-stack"><div class="actions">' + statusButton + paidButton + route + copyButton + rejectButton + restoreButton + '</div></td>';
     var routeLink = row.querySelector('[data-route-link]');
     if (routeLink) {
       routeLink.href = 'https://www.google.com/maps/dir/?api=1&destination=' + latitude + ',' + longitude;
@@ -396,10 +399,21 @@ ordersBody.addEventListener('click', function (event) {
   if (action === 'reject') {
     window.adminDialog.confirm({
       title: 'Tolak Pesanan ' + orderId + '?',
-      message: 'Pesanan ini akan dibatalkan dan tidak dapat dikembalikan lagi.',
+      message: 'Pesanan ini akan ditandai ditolak. Anda masih dapat membatalkan penolakan jika terjadi kesalahan.',
       confirmText: 'Ya, Tolak Pesanan',
       cancelText: 'Batal',
       danger: true
+    }).then(function (ok) {
+      if (ok) runOrderAction();
+    });
+    return;
+  }
+  if (action === 'restore') {
+    window.adminDialog.confirm({
+      title: 'Batalkan Penolakan ' + orderId + '?',
+      message: 'Status pesanan akan dikembalikan ke status terakhir sebelum ditolak.',
+      confirmText: 'Ya, Batalkan Penolakan',
+      cancelText: 'Batal'
     }).then(function (ok) {
       if (ok) runOrderAction();
     });

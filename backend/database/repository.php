@@ -616,7 +616,8 @@ function goodlife_db_advance_order($orderCode, $action)
             'SELECT id_pesanan AS id, status_pembayaran AS payment_status,
                     metode_pengiriman AS fulfillment_type, metode_pembayaran AS payment_method,
                     metode_bayar_ongkir AS shipping_payment_method,
-                    status_pesanan AS status
+                    status_pesanan AS status,
+                    status_sebelum_ditolak AS previous_status
              FROM pesanan WHERE kode_pesanan = ? FOR UPDATE'
         );
         $query->execute([$orderCode]);
@@ -635,7 +636,17 @@ function goodlife_db_advance_order($orderCode, $action)
             if ($order['status'] === 'Selesai' || $order['status'] === 'Ditolak') {
                 throw new DomainException('Pesanan yang sudah selesai atau ditolak tidak dapat diubah lagi.');
             }
-            $pdo->prepare('UPDATE pesanan SET status_pesanan = ? WHERE id_pesanan = ?')->execute(['Ditolak', $order['id']]);
+            $pdo->prepare('UPDATE pesanan SET status_sebelum_ditolak = ?, status_pesanan = ? WHERE id_pesanan = ?')
+                ->execute([$order['status'], 'Ditolak', $order['id']]);
+        } elseif ($action === 'restore') {
+            if ($order['status'] !== 'Ditolak') {
+                throw new DomainException('Hanya pesanan berstatus ditolak yang dapat dibatalkan penolakannya.');
+            }
+            $validPrevious = ['Diterima', 'Diproses', 'Diantarkan', 'Siap Diambil'];
+            $prev = trim((string)($order['previous_status'] ?? ''));
+            $restoredStatus = in_array($prev, $validPrevious, true) ? $prev : 'Diterima';
+            $pdo->prepare('UPDATE pesanan SET status_pesanan = ?, status_sebelum_ditolak = NULL WHERE id_pesanan = ?')
+                ->execute([$restoredStatus, $order['id']]);
         } elseif ($action === 'status') {
             $isDelivery = $order['fulfillment_type'] === 'antar';
             $isPaid = $order['payment_status'] === 'Lunas';
