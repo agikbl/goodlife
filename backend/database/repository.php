@@ -62,10 +62,12 @@ function goodlife_db_categories()
 function goodlife_db_products()
 {
     $rows = goodlife_db()->query(
-        'SELECT id_produk AS id, jenis_produk AS product_type, id_kategori AS category_id,
-                kelompok_topping AS topping_group, nama_produk AS name, harga AS price,
-                favorit AS is_favorite, tersedia AS is_available, jalur_gambar AS image_path
-         FROM produk ORDER BY urutan_tampil, id_produk'
+        'SELECT p.id_produk AS id, p.jenis_produk AS product_type, p.id_kategori AS category_id,
+                p.kelompok_topping AS topping_group, p.nama_produk AS name, p.harga AS price,
+                pr.kategori_rasa, p.favorit AS is_favorite, p.tersedia AS is_available, p.jalur_gambar AS image_path
+         FROM produk p
+         LEFT JOIN produk_rasa pr ON pr.id_produk = p.id_produk
+         ORDER BY p.urutan_tampil, p.id_produk'
     )->fetchAll();
 
     return array_map(static function ($row) {
@@ -77,6 +79,7 @@ function goodlife_db_products()
             'nama' => $row['name'],
             'kategori' => $category,
             'harga' => (int)$row['price'],
+            'kategori_rasa' => $row['kategori_rasa'] ?: null,
             'favorit' => (bool)$row['is_favorite'],
             'tersedia' => (bool)$row['is_available'],
             'gambar' => goodlife_media_url($row['image_path']),
@@ -84,42 +87,55 @@ function goodlife_db_products()
     }, $rows);
 }
 
-function goodlife_db_order_from_row($row)
+function goodlife_db_order_from_row($row, ?array $preloadedItems = null)
 {
-    $pdo = goodlife_db();
-    $itemsQuery = $pdo->prepare(
-        'SELECT id_detail_pesanan AS id, id_produk AS product_id,
-                nama_produk_saat_dipesan AS product_name_snapshot,
-                harga_dasar_satuan AS base_unit_price, harga_satuan AS unit_price,
-                jumlah AS quantity, catatan AS notes
-         FROM detail_pesanan WHERE id_pesanan = ? ORDER BY id_detail_pesanan'
-    );
-    $itemsQuery->execute([$row['id']]);
-    $items = [];
-    foreach ($itemsQuery->fetchAll() as $item) {
-        $toppingsQuery = $pdo->prepare(
-            'SELECT id_produk AS product_id, nama_topping_saat_dipesan AS topping_name_snapshot,
-                    harga_topping_saat_dipesan AS unit_price_snapshot
-             FROM topping_detail_pesanan WHERE id_detail_pesanan = ? ORDER BY id_topping_pesanan'
+    if ($preloadedItems !== null) {
+        $items = $preloadedItems;
+    } else {
+        $pdo = goodlife_db();
+        $itemsQuery = $pdo->prepare(
+            'SELECT id_detail_pesanan AS id, id_produk AS product_id,
+                    nama_produk_saat_dipesan AS product_name_snapshot,
+                    harga_dasar_satuan AS base_unit_price, harga_satuan AS unit_price,
+                    jumlah AS quantity, catatan AS notes
+             FROM detail_pesanan WHERE id_pesanan = ? ORDER BY id_detail_pesanan'
         );
-        $toppingsQuery->execute([$item['id']]);
-        $toppings = [];
-        foreach ($toppingsQuery->fetchAll() as $topping) {
-            $toppings[] = [
-                'id' => $topping['product_id'],
-                'nama' => $topping['topping_name_snapshot'],
-                'harga' => (int)$topping['unit_price_snapshot'],
+        $itemsQuery->execute([$row['id']]);
+        $itemRows = $itemsQuery->fetchAll();
+        $toppingsByDetailId = [];
+        if (!empty($itemRows)) {
+            $detailIds = array_map(static function ($r) { return (int)$r['id']; }, $itemRows);
+            $ph = implode(',', array_fill(0, count($detailIds), '?'));
+            $toppingsQuery = $pdo->prepare(
+                "SELECT id_detail_pesanan, id_produk AS product_id,
+                        nama_topping_saat_dipesan AS topping_name_snapshot,
+                        harga_topping_saat_dipesan AS unit_price_snapshot
+                 FROM topping_detail_pesanan
+                 WHERE id_detail_pesanan IN ({$ph})
+                 ORDER BY id_topping_pesanan"
+            );
+            $toppingsQuery->execute($detailIds);
+            foreach ($toppingsQuery->fetchAll() as $topping) {
+                $detailId = (int)$topping['id_detail_pesanan'];
+                $toppingsByDetailId[$detailId][] = [
+                    'id' => $topping['product_id'],
+                    'nama' => $topping['topping_name_snapshot'],
+                    'harga' => (int)$topping['unit_price_snapshot'],
+                ];
+            }
+        }
+        $items = [];
+        foreach ($itemRows as $item) {
+            $items[] = [
+                'id' => $item['product_id'],
+                'nama' => $item['product_name_snapshot'],
+                'harga' => (int)$item['unit_price'],
+                'base_harga' => (int)$item['base_unit_price'],
+                'qty' => (int)$item['quantity'],
+                'notes' => $item['notes'],
+                'toppings' => $toppingsByDetailId[(int)$item['id']] ?? [],
             ];
         }
-        $items[] = [
-            'id' => $item['product_id'],
-            'nama' => $item['product_name_snapshot'],
-            'harga' => (int)$item['unit_price'],
-            'base_harga' => (int)$item['base_unit_price'],
-            'qty' => (int)$item['quantity'],
-            'notes' => $item['notes'],
-            'toppings' => $toppings,
-        ];
     }
 
     $businessTime = new DateTimeImmutable($row['created_at'], new DateTimeZone('UTC'));
@@ -128,11 +144,14 @@ function goodlife_db_order_from_row($row)
     return [
         'id' => $row['order_code'],
         'nama_pemesan' => $row['customer_name'],
+        'jenis_kelamin' => $row['gender'] ?? null,
         'whatsapp' => $row['whatsapp'],
         'items' => $items,
         'pengiriman' => $row['fulfillment_type'],
         'waktu_pengambilan' => $row['pickup_time'] ? substr((string)$row['pickup_time'], 0, 5) : null,
+        'beli_di_outlet' => !empty($row['is_at_outlet']),
         'alamat' => $row['address'] ?? '',
+        'patokan_lokasi' => $row['location_detail'] ?? '',
         'ongkir' => (int)$row['delivery_fee'],
         'latitude' => $row['latitude'] === null ? null : (float)$row['latitude'],
         'longitude' => $row['longitude'] === null ? null : (float)$row['longitude'],
@@ -176,8 +195,9 @@ function goodlife_db_orders($filters = [])
     }
 
     $sql = 'SELECT id_pesanan AS id, kode_pesanan AS order_code, nama_pelanggan AS customer_name,
-                   nomor_whatsapp AS whatsapp, metode_pengiriman AS fulfillment_type,
-                   jam_pengambilan AS pickup_time, alamat_pengiriman AS address,
+                   jenis_kelamin AS gender, nomor_whatsapp AS whatsapp, metode_pengiriman AS fulfillment_type,
+                   jam_pengambilan AS pickup_time, beli_di_outlet AS is_at_outlet,
+                   alamat_pengiriman AS address, patokan_lokasi AS location_detail,
                    garis_lintang AS latitude, garis_bujur AS longitude,
                    jarak_lurus_km AS straight_distance_km, jarak_estimasi_km AS estimated_distance_km,
                    ongkos_kirim AS delivery_fee, metode_bayar_ongkir AS shipping_payment_method,
@@ -190,7 +210,68 @@ function goodlife_db_orders($filters = [])
         ' ORDER BY dibuat_pada DESC, id_pesanan DESC';
     $query = $pdo->prepare($sql);
     $query->execute($params);
-    return array_map('goodlife_db_order_from_row', $query->fetchAll());
+    $orderRows = $query->fetchAll();
+    if (empty($orderRows)) {
+        return [];
+    }
+
+    // Batch-load semua detail_pesanan dan topping_detail_pesanan (menghindari N+1+M query)
+    $orderIds = array_map(static function ($r) { return (int)$r['id']; }, $orderRows);
+    $orderPlaceholders = implode(',', array_fill(0, count($orderIds), '?'));
+    $itemsQuery = $pdo->prepare(
+        "SELECT id_detail_pesanan AS id, id_pesanan, id_produk AS product_id,
+                nama_produk_saat_dipesan AS product_name_snapshot,
+                harga_dasar_satuan AS base_unit_price, harga_satuan AS unit_price,
+                jumlah AS quantity, catatan AS notes
+         FROM detail_pesanan
+         WHERE id_pesanan IN ({$orderPlaceholders})
+         ORDER BY id_detail_pesanan"
+    );
+    $itemsQuery->execute($orderIds);
+    $itemRows = $itemsQuery->fetchAll();
+
+    $toppingsByDetailId = [];
+    if (!empty($itemRows)) {
+        $detailIds = array_map(static function ($r) { return (int)$r['id']; }, $itemRows);
+        $detailPlaceholders = implode(',', array_fill(0, count($detailIds), '?'));
+        $toppingsQuery = $pdo->prepare(
+            "SELECT id_detail_pesanan, id_produk AS product_id,
+                    nama_topping_saat_dipesan AS topping_name_snapshot,
+                    harga_topping_saat_dipesan AS unit_price_snapshot
+             FROM topping_detail_pesanan
+             WHERE id_detail_pesanan IN ({$detailPlaceholders})
+             ORDER BY id_topping_pesanan"
+        );
+        $toppingsQuery->execute($detailIds);
+        foreach ($toppingsQuery->fetchAll() as $topping) {
+            $detailId = (int)$topping['id_detail_pesanan'];
+            $toppingsByDetailId[$detailId][] = [
+                'id' => $topping['product_id'],
+                'nama' => $topping['topping_name_snapshot'],
+                'harga' => (int)$topping['unit_price_snapshot'],
+            ];
+        }
+    }
+
+    $itemsByOrderId = [];
+    foreach ($itemRows as $item) {
+        $oid = (int)$item['id_pesanan'];
+        $itemsByOrderId[$oid][] = [
+            'id' => $item['product_id'],
+            'nama' => $item['product_name_snapshot'],
+            'harga' => (int)$item['unit_price'],
+            'base_harga' => (int)$item['base_unit_price'],
+            'qty' => (int)$item['quantity'],
+            'notes' => $item['notes'],
+            'toppings' => $toppingsByDetailId[(int)$item['id']] ?? [],
+        ];
+    }
+
+    $result = [];
+    foreach ($orderRows as $row) {
+        $result[] = goodlife_db_order_from_row($row, $itemsByOrderId[(int)$row['id']] ?? []);
+    }
+    return $result;
 }
 
 /**
@@ -228,7 +309,7 @@ function goodlife_db_reviews()
         'SELECT u.nama_pelanggan_saat_ulasan AS customer_name_snapshot,
                 u.nilai_ulasan AS rating,
                 u.komentar AS comment, u.dibuat_pada AS created_at, p.kode_pesanan AS order_code
-         FROM ulasan u JOIN pesanan p ON p.id_pesanan = u.id_pesanan
+         FROM ulasan u LEFT JOIN pesanan p ON p.id_pesanan = u.id_pesanan
          ORDER BY u.dibuat_pada DESC, u.id_ulasan DESC'
     )->fetchAll();
 
@@ -247,12 +328,13 @@ function goodlife_db_reviews()
 function goodlife_db_support_messages()
 {
     $rows = goodlife_db()->query(
-        'SELECT nama_pengirim AS name, kontak AS contact, kategori AS category,
+        'SELECT id_pesan_bantuan AS id, nama_pengirim AS name, kontak AS contact, kategori AS category,
                 isi_pesan AS message, status_penanganan AS status, diterima_pada AS created_at
          FROM pesan_bantuan ORDER BY diterima_pada DESC, id_pesan_bantuan DESC'
     )->fetchAll();
     return array_map(static function ($row) {
         return [
+            'id' => (int)$row['id'],
             'nama' => $row['name'],
             'kontak' => $row['contact'],
             'kategori' => $row['category'],
@@ -262,6 +344,120 @@ function goodlife_db_support_messages()
                 ->setTimezone(new DateTimeZone('Asia/Makassar'))->format('Y-m-d H:i'),
         ];
     }, $rows);
+}
+
+function goodlife_db_update_support_status(int $id, string $status): bool
+{
+    $allowed = ['Baru', 'Ditangani', 'Selesai'];
+    if ($id <= 0 || !in_array($status, $allowed, true)) {
+        return false;
+    }
+    $stmt = goodlife_db()->prepare(
+        'UPDATE pesan_bantuan SET status_penanganan = ? WHERE id_pesan_bantuan = ?'
+    );
+    $stmt->execute([$status, $id]);
+    return $stmt->rowCount() > 0;
+}
+
+function goodlife_db_ensure_visits_table(): void
+{
+    static $ensured = false;
+    if ($ensured) {
+        return;
+    }
+    goodlife_db()->exec(
+        'CREATE TABLE IF NOT EXISTS kunjungan_web (
+            id_kunjungan BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            halaman VARCHAR(64) NOT NULL,
+            tanggal_kunjungan DATE NOT NULL,
+            visitor_hash CHAR(64) NOT NULL,
+            dikunjungi_pada DATETIME(6) NOT NULL,
+            PRIMARY KEY (id_kunjungan),
+            KEY idx_kunjungan_tanggal (tanggal_kunjungan),
+            KEY idx_kunjungan_halaman (halaman),
+            KEY idx_kunjungan_visitor_tanggal (tanggal_kunjungan, visitor_hash)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+    );
+    $ensured = true;
+}
+
+function goodlife_db_record_visit(string $page): void
+{
+    if (PHP_SAPI === 'cli' || ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+        return;
+    }
+    $normalizedPage = $page === '/' ? '/beranda.php' : $page;
+    $normalizedPage = substr(trim($normalizedPage), 0, 64);
+    if ($normalizedPage === '') {
+        $normalizedPage = '/beranda.php';
+    }
+
+    try {
+        goodlife_db_ensure_visits_table();
+        $nowUtc = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+        $todayWita = $nowUtc->setTimezone(new DateTimeZone('Asia/Makassar'))->format('Y-m-d');
+        $ip = trim((string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'));
+        $ua = trim((string)($_SERVER['HTTP_USER_AGENT'] ?? 'unknown'));
+        $visitorHash = hash('sha256', $ip . '|' . $ua);
+
+        $stmt = goodlife_db()->prepare(
+            'INSERT INTO kunjungan_web (halaman, tanggal_kunjungan, visitor_hash, dikunjungi_pada)
+             VALUES (?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            $normalizedPage,
+            $todayWita,
+            $visitorHash,
+            $nowUtc->format('Y-m-d H:i:s.u'),
+        ]);
+    } catch (Throwable $e) {
+        error_log('Website visit tracking failed: ' . $e->getMessage());
+    }
+}
+
+function goodlife_db_visit_stats(): array
+{
+    goodlife_db_ensure_visits_table();
+    $pdo = goodlife_db();
+    $todayWita = (new DateTimeImmutable('now', new DateTimeZone('Asia/Makassar')))->format('Y-m-d');
+
+    $todayStmt = $pdo->prepare(
+        'SELECT COUNT(*) AS visits, COUNT(DISTINCT visitor_hash) AS unique_visitors
+         FROM kunjungan_web WHERE tanggal_kunjungan = ?'
+    );
+    $todayStmt->execute([$todayWita]);
+    $todayRow = $todayStmt->fetch() ?: ['visits' => 0, 'unique_visitors' => 0];
+
+    $totalRow = $pdo->query(
+        'SELECT COUNT(*) AS visits, COUNT(DISTINCT visitor_hash) AS unique_visitors
+         FROM kunjungan_web'
+    )->fetch() ?: ['visits' => 0, 'unique_visitors' => 0];
+
+    $pageStmt = $pdo->prepare(
+        'SELECT halaman,
+                COUNT(*) AS total_visits,
+                SUM(CASE WHEN tanggal_kunjungan = ? THEN 1 ELSE 0 END) AS today_visits
+         FROM kunjungan_web
+         GROUP BY halaman
+         ORDER BY total_visits DESC'
+    );
+    $pageStmt->execute([$todayWita]);
+    $pageRows = $pageStmt->fetchAll() ?: [];
+
+    return [
+        'today_date' => $todayWita,
+        'today_visits' => (int)($todayRow['visits'] ?? 0),
+        'today_unique' => (int)($todayRow['unique_visitors'] ?? 0),
+        'total_visits' => (int)($totalRow['visits'] ?? 0),
+        'total_unique' => (int)($totalRow['unique_visitors'] ?? 0),
+        'by_page' => array_map(static function ($row) {
+            return [
+                'halaman' => (string)$row['halaman'],
+                'today_visits' => (int)$row['today_visits'],
+                'total_visits' => (int)$row['total_visits'],
+            ];
+        }, $pageRows),
+    ];
 }
 
 function goodlife_db_push_subscriptions()
@@ -311,14 +507,15 @@ function goodlife_db_create_order(array $order)
         $temporaryCode = 'TMP' . bin2hex(random_bytes(16));
         $insertOrder = $pdo->prepare(
             'INSERT INTO pesanan (
-                kode_pesanan, nama_pelanggan, nomor_whatsapp, metode_pengiriman, jam_pengambilan, alamat_pengiriman,
+                kode_pesanan, nama_pelanggan, jenis_kelamin, nomor_whatsapp, metode_pengiriman,
+                jam_pengambilan, beli_di_outlet, alamat_pengiriman, patokan_lokasi,
                 garis_lintang, garis_bujur, jarak_lurus_km, jarak_estimasi_km, ongkos_kirim,
                 metode_bayar_ongkir, metode_pembayaran, status_pembayaran, status_pesanan,
                 subtotal_pesanan, total_pembayaran,
                 kode_unik, batas_waktu_qris,
                 doku_invoice_number, doku_payment_url, doku_session_id,
                 zona_waktu_bisnis, dibuat_pada
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $kodeUnik = (int)($order['kode_unik'] ?? 0);
         $batasWaktuQris = $order['batas_waktu_qris'] ?? null;
@@ -328,10 +525,13 @@ function goodlife_db_create_order(array $order)
         $insertOrder->execute([
             $temporaryCode,
             $order['nama_pemesan'],
+            $order['jenis_kelamin'] ?? null,
             $order['whatsapp'],
             $order['pengiriman'],
             $order['waktu_pengambilan'],
+            !empty($order['beli_di_outlet']) ? 1 : 0,
             $order['alamat'],
+            $order['patokan_lokasi'] ?? '',
             $order['latitude'],
             $order['longitude'],
             $order['jarak_lurus'],
@@ -415,6 +615,7 @@ function goodlife_db_advance_order($orderCode, $action)
         $query = $pdo->prepare(
             'SELECT id_pesanan AS id, status_pembayaran AS payment_status,
                     metode_pengiriman AS fulfillment_type, metode_pembayaran AS payment_method,
+                    metode_bayar_ongkir AS shipping_payment_method,
                     status_pesanan AS status
              FROM pesanan WHERE kode_pesanan = ? FOR UPDATE'
         );
@@ -438,8 +639,10 @@ function goodlife_db_advance_order($orderCode, $action)
         } elseif ($action === 'status') {
             $isDelivery = $order['fulfillment_type'] === 'antar';
             $isPaid = $order['payment_status'] === 'Lunas';
-            if ($order['payment_method'] === 'qris' && !$isPaid) {
-                throw new DomainException('Pesanan QRIS harus dikonfirmasi lunas sebelum diproses.');
+            $requiresPrepayQris = $order['payment_method'] === 'qris'
+                || ($isDelivery && ($order['shipping_payment_method'] ?? '') === 'qris');
+            if ($requiresPrepayQris && !$isPaid) {
+                throw new DomainException('Pembayaran QRIS harus dikonfirmasi lunas sebelum pesanan diproses.');
             }
             $transitions = [
                 'Diterima' => 'Diproses',
@@ -749,6 +952,10 @@ function goodlife_db_save_product(array $product)
     }
 
     $imagePath = $product['gambar'] ?? ($existing['image_path'] ?? null);
+    $kategoriRasa = $product['kategori_rasa'] ?? null;
+    if ($kategoriRasa !== null && !in_array($kategoriRasa, ['Umum', 'Pedas', 'Manis'], true)) {
+        $kategoriRasa = null;
+    }
     if ($existing) {
         $update = $pdo->prepare(
             'UPDATE produk SET jenis_produk = ?, id_kategori = ?, kelompok_topping = ?, nama_produk = ?,
@@ -770,6 +977,16 @@ function goodlife_db_save_product(array $product)
             $id, $type, $categoryId, $group, $product['nama'], $product['harga'],
             $product['tersedia'] ? 1 : 0, $imagePath,
         ]);
+    }
+    if ($kategoriRasa !== null) {
+        $upsertFlavor = $pdo->prepare(
+            'INSERT INTO produk_rasa (id_produk, kategori_rasa, diperbarui_pada)
+             VALUES (?, ?, UTC_TIMESTAMP())
+             ON DUPLICATE KEY UPDATE kategori_rasa = VALUES(kategori_rasa), diperbarui_pada = UTC_TIMESTAMP()'
+        );
+        $upsertFlavor->execute([$id, $kategoriRasa]);
+    } else {
+        $pdo->prepare('DELETE FROM produk_rasa WHERE id_produk = ?')->execute([$id]);
     }
     $oldImage = $existing && isset($product['gambar']) && $existing['image_path'] !== $imagePath
         ? $existing['image_path']
@@ -1033,22 +1250,52 @@ function goodlife_db_save_qris_settings(string $payload, string $listenerToken):
 }
 
 /**
- * Hasilkan kode unik 1..100 untuk nominal QRIS dinamis agar tidak bentrok
- * dengan pesanan QRIS lain yang masih menunggu konfirmasi pembayaran.
+ * Kunci advisory MySQL untuk mencegah race condition alokasi kode unik QRIS.
  */
-function goodlife_db_generate_unique_code(int $maxCode = 100): int
+function goodlife_db_acquire_qris_lock(int $timeoutSeconds = 5): bool
 {
-    $maxCode = max(1, min(100, $maxCode));
+    try {
+        $stmt = goodlife_db()->prepare("SELECT GET_LOCK('goodlife_qris_unique_code', ?)");
+        $stmt->execute([$timeoutSeconds]);
+        return (int)$stmt->fetchColumn() === 1;
+    } catch (Throwable $e) {
+        error_log('QRIS advisory lock failed: ' . $e->getMessage());
+        return false;
+    }
+}
+
+function goodlife_db_release_qris_lock(): void
+{
+    try {
+        goodlife_db()->query("SELECT RELEASE_LOCK('goodlife_qris_unique_code')");
+    } catch (Throwable $e) {
+        error_log('QRIS advisory unlock failed: ' . $e->getMessage());
+    }
+}
+
+/**
+ * Hasilkan kode unik 1..50 untuk nominal QRIS dinamis agar tidak bentrok
+ * dengan pesanan QRIS lain yang masih aktif menunggu konfirmasi pembayaran.
+ */
+function goodlife_db_generate_unique_code(int $maxCode = 50, ?string $excludeOrderCode = null): int
+{
+    $maxCode = max(1, min(50, $maxCode));
     $used = [];
     try {
-        $stmt = goodlife_db()->query(
-            "SELECT DISTINCT kode_unik
-             FROM pesanan
-             WHERE kode_unik BETWEEN 1 AND 100
-               AND status_pembayaran = 'Belum dibayar'
-               AND status_pesanan NOT IN ('Selesai', 'Ditolak')
-               AND dibuat_pada >= (UTC_TIMESTAMP() - INTERVAL 24 HOUR)"
-        );
+        $sql = "SELECT DISTINCT kode_unik
+                FROM pesanan
+                WHERE kode_unik BETWEEN 1 AND 50
+                  AND status_pembayaran = 'Belum dibayar'
+                  AND status_pesanan NOT IN ('Selesai', 'Ditolak')
+                  AND (batas_waktu_qris IS NULL OR batas_waktu_qris > UTC_TIMESTAMP())
+                  AND dibuat_pada >= (UTC_TIMESTAMP() - INTERVAL 24 HOUR)";
+        $params = [];
+        if ($excludeOrderCode !== null && $excludeOrderCode !== '') {
+            $sql .= " AND kode_pesanan <> ?";
+            $params[] = $excludeOrderCode;
+        }
+        $stmt = goodlife_db()->prepare($sql);
+        $stmt->execute($params);
         foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $code) {
             $used[(int)$code] = true;
         }
@@ -1066,4 +1313,26 @@ function goodlife_db_generate_unique_code(int $maxCode = 100): int
         return $available[random_int(0, count($available) - 1)];
     }
     return random_int(1, $maxCode);
+}
+
+function goodlife_db_is_unique_code_active(int $code, ?string $excludeOrderCode = null): bool
+{
+    if ($code < 1 || $code > 50) {
+        return true;
+    }
+    $sql = "SELECT 1
+            FROM pesanan
+            WHERE kode_unik = ?
+              AND status_pembayaran = 'Belum dibayar'
+              AND status_pesanan NOT IN ('Selesai', 'Ditolak')
+              AND (batas_waktu_qris IS NULL OR batas_waktu_qris > UTC_TIMESTAMP())";
+    $params = [$code];
+    if ($excludeOrderCode !== null && $excludeOrderCode !== '') {
+        $sql .= " AND kode_pesanan <> ?";
+        $params[] = $excludeOrderCode;
+    }
+    $sql .= " LIMIT 1";
+    $stmt = goodlife_db()->prepare($sql);
+    $stmt->execute($params);
+    return (bool)$stmt->fetchColumn();
 }

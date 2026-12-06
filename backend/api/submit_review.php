@@ -6,6 +6,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Allow: POST');
     goodlife_json_response(['ok' => false, 'error' => 'Metode permintaan tidak diizinkan.'], 405);
 }
+goodlife_rate_limit('submit_review', 10, 60);
 
 $input = json_decode(file_get_contents('php://input'), true);
 if (!is_array($input)) {

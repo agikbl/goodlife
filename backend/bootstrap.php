@@ -21,11 +21,190 @@ define('GOODLIFE_FRONTEND_PATH', dirname(__DIR__) . '/frontend');
 
 // Toggle CAPTCHA (ubah ke false hanya saat development lokal)
 if (!defined('GOODLIFE_CAPTCHA_ENABLED')) {
-    define('GOODLIFE_CAPTCHA_ENABLED', true);
+    define('GOODLIFE_CAPTCHA_ENABLED', false);
 }
 
 // Muat repository dan koneksi database
 require_once GOODLIFE_DATABASE_PATH . '/repository.php';
+
+/**
+ * Periksa apakah request saat ini menggunakan HTTPS.
+ */
+function goodlife_is_https(): bool
+{
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        return true;
+    }
+    $forwardedProto = strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''));
+    return $forwardedProto === 'https';
+}
+
+/**
+ * Kirim HTTP Security Headers standar (anti-clickjacking, MIME sniffing, CSP, HSTS).
+ */
+function goodlife_send_security_headers(): void
+{
+    if (PHP_SAPI === 'cli' || headers_sent()) {
+        return;
+    }
+
+    header('X-Frame-Options: DENY');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=(self)');
+    header(
+        "Content-Security-Policy: default-src 'self'; " .
+        "script-src 'self' 'unsafe-inline' https://unpkg.com https://cdnjs.cloudflare.com; " .
+        "style-src 'self' 'unsafe-inline' https://unpkg.com https://fonts.googleapis.com; " .
+        "img-src 'self' data: blob: https:; " .
+        "font-src 'self' data: https://fonts.gstatic.com; " .
+        "connect-src 'self' https:; " .
+        "frame-src 'self' https://www.google.com https://maps.google.com; " .
+        "object-src 'none'; " .
+        "base-uri 'self'; " .
+        "form-action 'self'; " .
+        "frame-ancestors 'none'"
+    );
+
+    if (goodlife_is_https()) {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
+}
+
+/**
+ * Mulai sesi PHP dengan cookie yang diperkeras (HttpOnly, SameSite=Lax, strict mode).
+ */
+function goodlife_start_session(): void
+{
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        return;
+    }
+
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => goodlife_is_https(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    session_start();
+}
+
+/**
+ * Cabut sesi admin secara otomatis saat berpindah ke halaman pelanggan publik,
+ * tanpa menghapus sesi checkout pelanggan, lalu regenerasi ID sesi.
+ */
+function goodlife_revoke_admin_session_on_public_page(): void
+{
+    if (PHP_SAPI === 'cli') {
+        return;
+    }
+
+    goodlife_start_session();
+
+    $hasAdminSession = !empty($_SESSION['admin_authenticated'])
+        || isset($_SESSION['admin_username'])
+        || isset($_SESSION['admin_csrf_token'])
+        || isset($_SESSION['admin_flash']);
+
+    if (!$hasAdminSession) {
+        return;
+    }
+
+    unset(
+        $_SESSION['admin_authenticated'],
+        $_SESSION['admin_username'],
+        $_SESSION['admin_csrf_token'],
+        $_SESSION['admin_flash']
+    );
+
+    if (!headers_sent()) {
+        session_regenerate_id(true);
+    }
+}
+
+/**
+ * Pembatasan frekuensi request (rate limiting) berbasis IP per endpoint.
+ */
+function goodlife_rate_limit(string $bucket, int $maxAttempts = 20, int $windowSeconds = 60): void
+{
+    if (PHP_SAPI === 'cli') {
+        return;
+    }
+
+    $ip = trim((string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'));
+    $dir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'goodlife_ratelimit';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0700, true);
+    }
+
+    $file = $dir . DIRECTORY_SEPARATOR . hash('sha256', $bucket . '|' . $ip) . '.json';
+    $now = time();
+    $cutoff = $now - $windowSeconds;
+    $handle = @fopen($file, 'c+');
+    if (!$handle) {
+        return;
+    }
+
+    if (flock($handle, LOCK_EX)) {
+        $raw = stream_get_contents($handle);
+        $timestamps = json_decode($raw ?: '[]', true);
+        if (!is_array($timestamps)) {
+            $timestamps = [];
+        }
+        $timestamps = array_values(array_filter($timestamps, static function ($ts) use ($cutoff) {
+            return is_int($ts) && $ts > $cutoff;
+        }));
+
+        if (count($timestamps) >= $maxAttempts) {
+            $retryAfter = max(1, ($timestamps[0] + $windowSeconds) - $now);
+            flock($handle, LOCK_UN);
+            fclose($handle);
+            if (!headers_sent()) {
+                header('Retry-After: ' . $retryAfter);
+            }
+            goodlife_json_response([
+                'ok' => false,
+                'error' => 'Terlalu banyak permintaan. Silakan tunggu beberapa saat sebelum mencoba lagi.'
+            ], 429);
+        }
+
+        $timestamps[] = $now;
+        ftruncate($handle, 0);
+        rewind($handle);
+        fwrite($handle, json_encode($timestamps));
+        fflush($handle);
+        flock($handle, LOCK_UN);
+    }
+    fclose($handle);
+}
+
+if (PHP_SAPI !== 'cli') {
+    ini_set('display_errors', '0');
+    ini_set('log_errors', '1');
+    goodlife_send_security_headers();
+
+    set_exception_handler(static function (Throwable $error): void {
+        error_log('Unhandled exception: ' . $error->getMessage() . ' in ' . $error->getFile() . ':' . $error->getLine());
+        $uri = (string)($_SERVER['REQUEST_URI'] ?? '');
+        $isApi = strpos($uri, '/api/') !== false ||
+            stripos((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json') !== false;
+
+        if (!headers_sent()) {
+            http_response_code(500);
+        }
+        if ($isApi) {
+            goodlife_json_response(['ok' => false, 'error' => 'Terjadi kesalahan internal server.'], 500);
+        }
+        if (!headers_sent()) {
+            header('Content-Type: text/html; charset=utf-8');
+        }
+        echo '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>500 — Gangguan Server</title></head><body><h1>500</h1><p>Terjadi gangguan pada server. Silakan coba beberapa saat lagi.</p></body></html>';
+        exit;
+    });
+}
 
 /**
  * Kirim respons JSON terstandardisasi dan hentikan eksekusi skrip.
@@ -250,6 +429,29 @@ function goodlife_verify_captcha(string $context, ?string $input): bool
 }
 
 /**
+ * Batas koordinat wilayah pesan-antar Kota Parepare (single source of truth).
+ */
+function goodlife_parepare_bounds(): array
+{
+    return [
+        'min_lat' => -4.065,
+        'max_lat' => -3.965,
+        'min_lng' => 119.605,
+        'max_lng' => 119.695,
+    ];
+}
+
+/**
+ * Periksa apakah koordinat berada di dalam wilayah layanan Kota Parepare.
+ */
+function goodlife_is_within_parepare(float $lat, float $lng): bool
+{
+    $bounds = goodlife_parepare_bounds();
+    return $lat >= $bounds['min_lat'] && $lat <= $bounds['max_lat'] &&
+        $lng >= $bounds['min_lng'] && $lng <= $bounds['max_lng'];
+}
+
+/**
  * Kunci HMAC internal untuk menandatangani cookie perangkat (gl_active_order).
  */
 function goodlife_device_cookie_secret(): string
@@ -344,14 +546,15 @@ function goodlife_get_active_order_from_cookie(): ?array
             return null;
         }
         $status = (string)$row['status_pesanan'];
-        if (in_array($status, ['Selesai', 'Ditolak'], true)) {
+        $paymentStatus = (string)$row['status_pembayaran'];
+        if (in_array($status, ['Selesai', 'Ditolak'], true) || $paymentStatus === 'Lunas') {
             goodlife_clear_active_order_cookie();
             return null;
         }
         return [
             'order_code'        => (string)$row['kode_pesanan'],
             'status'            => $status,
-            'status_pembayaran' => (string)$row['status_pembayaran'],
+            'status_pembayaran' => $paymentStatus,
             'total'             => (int)$row['total_pembayaran'],
             'kode_unik'         => (int)($row['kode_unik'] ?? 0),
         ];

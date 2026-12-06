@@ -85,6 +85,12 @@ require __DIR__ . '/includes/header.php';
       <?php foreach ($categories as $value => $label): ?><option value="<?php echo admin_h($value); ?>" <?php echo ($editing['kategori'] ?? '') === $value ? 'selected' : ''; ?>><?php echo admin_h($label); ?></option><?php endforeach; ?>
     </select></div>
     <div class="field"><label for="price">Harga (Rp)</label><input id="price" type="number" name="harga" min="0" max="10000000" step="500" required value="<?php echo admin_h($editing['harga'] ?? ''); ?>"></div>
+    <div class="field"><label for="flavor">Kategori Rasa (SAW)</label><select id="flavor" name="kategori_rasa">
+      <option value="" <?php echo empty($editing['kategori_rasa']) ? 'selected' : ''; ?>>Otomatis (berdasarkan kategori/nama)</option>
+      <option value="Umum" <?php echo ($editing['kategori_rasa'] ?? '') === 'Umum' ? 'selected' : ''; ?>>Umum / Gurih</option>
+      <option value="Pedas" <?php echo ($editing['kategori_rasa'] ?? '') === 'Pedas' ? 'selected' : ''; ?>>Pedas</option>
+      <option value="Manis" <?php echo ($editing['kategori_rasa'] ?? '') === 'Manis' ? 'selected' : ''; ?>>Manis</option>
+    </select></div>
     <div class="field"><label for="image">Foto menu</label><input id="image" type="file" name="gambar" accept="image/jpeg,image/png,image/webp">
       <?php if (!empty($editing['gambar'])): ?><p class="help">Foto saat ini: <?php echo admin_h($editing['gambar']); ?></p><?php endif; ?>
       <p class="help">JPG, PNG, atau WebP; maksimal 5 MB. Kosongkan untuk mempertahankan foto.</p>
@@ -106,12 +112,12 @@ require __DIR__ . '/includes/header.php';
     <tbody>
     <?php foreach ($menu as $item): ?>
       <tr>
-        <td><?php if (!empty($item['gambar'])): ?><div class="thumb-wrap admin-skel-media"><img class="thumb" src="../<?php echo admin_h($item['gambar']); ?>" alt="" loading="lazy"></div><?php else: ?><span class="badge">Default</span><?php endif; ?></td>
-        <td><strong><?php echo admin_h($item['nama']); ?></strong><br><span class="muted"><?php echo admin_h($item['id']); ?></span></td>
-        <td><?php echo admin_h($categories[$item['kategori']] ?? $item['kategori']); ?></td>
-        <td><strong><?php echo admin_money($item['harga']); ?></strong></td>
-        <td><span class="badge <?php echo array_key_exists('tersedia', $item) && !$item['tersedia'] ? 'badge--danger' : 'badge--success'; ?>"><?php echo array_key_exists('tersedia', $item) && !$item['tersedia'] ? 'Habis' : 'Tersedia'; ?></span></td>
-        <td><div class="actions">
+        <td data-label="Foto"><?php if (!empty($item['gambar'])): ?><div class="thumb-wrap admin-skel-media"><img class="thumb" src="../<?php echo admin_h($item['gambar']); ?>" alt="" loading="lazy"></div><?php else: ?><span class="badge">Default</span><?php endif; ?></td>
+        <td data-label="Menu"><div><strong><?php echo admin_h($item['nama']); ?></strong><br><span class="muted"><?php echo admin_h($item['id']); ?></span></div></td>
+        <td data-label="Kategori"><?php echo admin_h($categories[$item['kategori']] ?? $item['kategori']); ?></td>
+        <td data-label="Harga"><strong><?php echo admin_money($item['harga']); ?></strong></td>
+        <td data-label="Status"><span class="badge <?php echo array_key_exists('tersedia', $item) && !$item['tersedia'] ? 'badge--danger' : 'badge--success'; ?>"><?php echo array_key_exists('tersedia', $item) && !$item['tersedia'] ? 'Habis' : 'Tersedia'; ?></span></td>
+        <td data-label="Aksi" class="td-stack"><div class="actions">
           <a class="btn btn--secondary" href="menu.php?edit=<?php echo rawurlencode($item['id']); ?>#formMenu">Edit</a>
           <button type="button" class="btn btn--secondary" data-toggle-stock="<?php echo admin_h($item['id']); ?>" data-available="<?php echo !array_key_exists('tersedia', $item) || $item['tersedia'] ? '1' : '0'; ?>"><?php echo array_key_exists('tersedia', $item) && !$item['tersedia'] ? 'Tandai tersedia' : 'Tandai habis'; ?></button>
           <button type="button" class="btn btn--danger" data-delete-menu="<?php echo admin_h($item['id']); ?>">Hapus</button>
@@ -133,6 +139,12 @@ require __DIR__ . '/includes/header.php';
       <?php foreach ($categories as $value => $label): ?><option value="<?php echo admin_h($value); ?>"><?php echo admin_h($label); ?></option><?php endforeach; ?>
     </select></div>
     <div class="field"><label for="price">Harga (Rp)</label><input id="price" type="number" name="harga" min="0" max="10000000" step="500" required value=""></div>
+    <div class="field"><label for="flavor">Kategori Rasa (SAW)</label><select id="flavor" name="kategori_rasa">
+      <option value="">Otomatis (berdasarkan kategori/nama)</option>
+      <option value="Umum">Umum / Gurih</option>
+      <option value="Pedas">Pedas</option>
+      <option value="Manis">Manis</option>
+    </select></div>
     <div class="field"><label for="image">Foto menu</label><input id="image" type="file" name="gambar" accept="image/jpeg,image/png,image/webp">
       <p class="help">JPG, PNG, atau WebP; maksimal 5 MB.</p>
     </div>
@@ -277,22 +289,30 @@ document.querySelectorAll('.category-row').forEach(function (row) {
       .catch(function (error) { showCategoryMessage(error.message, true); button.disabled = false; });
   });
   row.querySelector('.category-delete').addEventListener('click', function () {
-    if (!window.confirm('Hapus kategori ini? Kategori yang masih berisi menu tidak dapat dihapus.')) return;
     var button = this;
-    button.disabled = true;
-    fetch('api/manage_categories.php', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-      body: JSON.stringify({ action: 'delete', id: row.dataset.categoryId })
-    })
-      .then(function (response) {
-        return response.json().then(function (data) {
-          if (!response.ok || !data.ok) throw new Error(data.error || 'Kategori gagal dihapus.');
-          return data;
-        });
+    window.adminDialog.confirm({
+      title: 'Hapus Kategori?',
+      message: 'Kategori yang masih berisi menu tidak dapat dihapus. Lanjutkan menghapus kategori ini?',
+      confirmText: 'Ya, Hapus Kategori',
+      cancelText: 'Batal',
+      danger: true
+    }).then(function (ok) {
+      if (!ok) return;
+      button.disabled = true;
+      fetch('api/manage_categories.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+        body: JSON.stringify({ action: 'delete', id: row.dataset.categoryId })
       })
-      .then(function () { window.location.reload(); })
-      .catch(function (error) { showCategoryMessage(error.message, true); button.disabled = false; });
+        .then(function (response) {
+          return response.json().then(function (data) {
+            if (!response.ok || !data.ok) throw new Error(data.error || 'Kategori gagal dihapus.');
+            return data;
+          });
+        })
+        .then(function () { window.location.reload(); })
+        .catch(function (error) { showCategoryMessage(error.message, true); button.disabled = false; });
+    });
   });
 });
 function showMenuMessage(message, error) {
@@ -320,21 +340,40 @@ document.addEventListener('click', function (event) {
   var deleteButton = event.target.closest('[data-delete-menu]');
   var button = stockButton || deleteButton;
   if (!button) return;
-  if (deleteButton && !window.confirm('Hapus menu ini? Tindakan ini tidak dapat dibatalkan.')) return;
-  button.disabled = true;
-  var url = stockButton ? 'api/save_menu.php' : 'api/delete_menu.php';
-  var payload = stockButton
-    ? { action: 'availability', id: stockButton.dataset.toggleStock, tersedia: stockButton.dataset.available !== '1' }
-    : { id: deleteButton.dataset.deleteMenu };
-  fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken }, body: JSON.stringify(payload) })
-    .then(function (response) {
-      return response.json().then(function (data) {
-        if (!response.ok || !data.ok) throw new Error(data.error || 'Perubahan gagal disimpan.');
-        return data;
+
+  function runMenuAction() {
+    button.disabled = true;
+    var url = stockButton ? 'api/save_menu.php' : 'api/delete_menu.php';
+    var payload = stockButton
+      ? { action: 'availability', id: stockButton.dataset.toggleStock, tersedia: stockButton.dataset.available !== '1' }
+      : { id: deleteButton.dataset.deleteMenu };
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken }, body: JSON.stringify(payload) })
+      .then(function (response) {
+        return response.json().then(function (data) {
+          if (!response.ok || !data.ok) throw new Error(data.error || 'Perubahan gagal disimpan.');
+          return data;
+        });
+      })
+      .then(function () { window.location.reload(); })
+      .catch(function (error) {
+        window.adminDialog.alert({ title: 'Perubahan Gagal', message: error.message || 'Perubahan gagal disimpan.' });
+        button.disabled = false;
       });
-    })
-    .then(function () { window.location.reload(); })
-    .catch(function (error) { window.alert(error.message); button.disabled = false; });
+  }
+
+  if (deleteButton) {
+    window.adminDialog.confirm({
+      title: 'Hapus Menu?',
+      message: 'Menu yang dihapus tidak dapat dikembalikan lagi. Lanjutkan menghapus menu ini?',
+      confirmText: 'Ya, Hapus Menu',
+      cancelText: 'Batal',
+      danger: true
+    }).then(function (ok) {
+      if (ok) runMenuAction();
+    });
+    return;
+  }
+  runMenuAction();
 });
 </script>
 <?php require __DIR__ . '/includes/footer.php'; ?>

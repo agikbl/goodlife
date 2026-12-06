@@ -1,7 +1,7 @@
 <?php
 // pembayaran.php — Alur checkout pelanggan: Kontak, Pengiriman & Ongkir, Pembayaran QRIS Dinamis / Tunai
-session_start();
 require_once dirname(__DIR__, 2) . '/backend/bootstrap.php';
+goodlife_start_session();
 
 $draft = $_SESSION['checkout_draft'] ?? null;
 if (goodlife_get_active_order_from_cookie() !== null ||
@@ -23,6 +23,7 @@ $cashAccepted = !empty($storeConfig['menerima_tunai']);
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Checkout &amp; Pembayaran — Good Life Parepare</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link href="assets/site-motion.css?v=<?php echo @filemtime(dirname(__DIR__, 2) . '/assets/site-motion.css') ?: time(); ?>" rel="stylesheet">
 <style>
@@ -112,11 +113,66 @@ h2{font-size:clamp(1.22rem, 2.8vw, 1.45rem); margin-bottom:1rem;}
   transition:border-color 0.2s ease, background-color 0.2s ease;
 }
 .field input:focus,.field select:focus,.field textarea:focus{
-  outline:none;
+  outline:2px solid var(--green-500);
+  outline-offset:2px;
   background:var(--white);
   border-color:var(--green-500);
+  box-shadow:0 0 0 3px rgba(62,122,79,0.16);
 }
 .field small{display:block; color:var(--grey-500); font-size:0.78rem; margin-top:0.3rem;}
+
+.outlet-toggle{
+  display:flex; align-items:flex-start; gap:0.65rem;
+  padding:0.85rem 1rem;
+  margin-bottom:0.85rem;
+  border:1.5px solid var(--border-subtle);
+  border-radius:var(--radius);
+  background:var(--surface-alt);
+  cursor:pointer;
+  transition:border-color 0.2s ease, background-color 0.2s ease;
+}
+.outlet-toggle:has(input:checked){
+  border-color:var(--green-700);
+  background:var(--green-100);
+}
+.outlet-toggle input{
+  width:18px; height:18px; margin-top:2px; accent-color:var(--green-700); flex-shrink:0;
+}
+.outlet-toggle strong{display:block; font-size:0.9rem; color:var(--green-900); margin-bottom:0.15rem;}
+.outlet-toggle small{display:block; font-size:0.8rem; color:var(--grey-700); line-height:1.4;}
+
+.pickup-time-collapse{
+  overflow:hidden;
+  max-height:140px;
+  opacity:1;
+  transform:translateY(0);
+  transition:max-height 0.34s var(--ease-out), opacity 0.26s ease, transform 0.3s var(--ease-out), margin 0.3s var(--ease-out);
+}
+.pickup-time-collapse.is-hidden{
+  max-height:0;
+  opacity:0;
+  transform:translateY(-8px);
+  margin-bottom:0;
+  pointer-events:none;
+}
+
+.qris-mandatory-note{
+  margin-top:0.65rem;
+  padding:0.72rem 0.9rem;
+  border-radius:var(--radius);
+  background:#EEF5F0;
+  border:1px solid var(--green-200);
+  color:var(--green-900);
+  font-size:0.83rem;
+  font-weight:700;
+  line-height:1.45;
+}
+.captcha-row{display:flex; align-items:center; gap:0.55rem; margin-bottom:0.45rem;}
+.captcha-img{border:1.5px solid var(--border-subtle); border-radius:var(--radius); height:48px; width:160px; object-fit:contain; background:var(--surface-alt);}
+.captcha-refresh{background:var(--surface-alt); border:1.5px solid var(--border-subtle); border-radius:var(--radius); padding:0.58rem 0.85rem; cursor:pointer; font-size:1.1rem; color:var(--green-900);}
+.captcha-refresh:hover{background:#E5EBE7;}
+#step1Captcha{letter-spacing:0.2em; font-weight:700; text-transform:uppercase;}
+#step1Captcha::placeholder{letter-spacing:normal; font-weight:400; text-transform:none;}
 
 .choice{
   position:relative;
@@ -324,6 +380,72 @@ h2{font-size:clamp(1.22rem, 2.8vw, 1.45rem); margin-bottom:1rem;}
   margin:0.75rem 0;
 }
 .payment-box__status{font-size:0.88rem; color:var(--grey-700); margin-top:0.65rem;}
+
+/* Modal konfirmasi aturan pembayaran sebelum Step 4 */
+.pay-confirm-backdrop{
+  position:fixed;
+  inset:0;
+  z-index:120;
+  background:rgba(14,34,21,0.56);
+  backdrop-filter:blur(4px);
+  -webkit-backdrop-filter:blur(4px);
+  display:grid;
+  place-items:center;
+  padding:1.2rem;
+}
+.pay-confirm-backdrop[hidden]{display:none;}
+.pay-confirm-dialog{
+  width:min(460px, 100%);
+  background:var(--white);
+  border:1px solid var(--border-subtle);
+  border-radius:var(--radius-lg);
+  box-shadow:0 24px 60px rgba(14,34,21,0.28);
+  padding:1.55rem 1.5rem 1.4rem;
+  animation:payConfirmIn 0.22s var(--ease-out);
+}
+@keyframes payConfirmIn{
+  from{opacity:0; transform:translateY(10px) scale(0.98);}
+  to{opacity:1; transform:translateY(0) scale(1);}
+}
+.pay-confirm-badge{
+  display:block;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:var(--green-600);
+  font-size:0.78rem;
+  font-weight:700;
+  letter-spacing:0.06em;
+  text-transform:uppercase;
+  margin-bottom:0.35rem;
+}
+.pay-confirm-dialog h2{
+  font-family:var(--font-display);
+  font-size:1.45rem;
+  line-height:1.25;
+  color:var(--green-900);
+  margin:0 0 0.9rem;
+}
+.pay-confirm-rules{
+  margin:0 0 1.3rem;
+  padding:0.95rem 1.05rem 0.95rem 2.05rem;
+  background:var(--surface-alt);
+  border-left:3.5px solid var(--green-600);
+  border-radius:var(--radius);
+  display:grid;
+  gap:0.55rem;
+  font-size:0.9rem;
+  color:var(--ink);
+  line-height:1.55;
+}
+.pay-confirm-rules li{margin:0;}
+.pay-confirm-actions{
+  display:flex;
+  gap:0.65rem;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+}
+.pay-confirm-actions .btn{flex:1 1 auto;}
 </style>
 </head>
 <body>
@@ -341,10 +463,33 @@ h2{font-size:clamp(1.22rem, 2.8vw, 1.45rem); margin-bottom:1rem;}
         <input type="text" id="customerName" placeholder="Nama" maxlength="100" autocomplete="name" required>
       </div>
       <div class="field">
+        <label for="customerGender">Jenis kelamin</label>
+        <select id="customerGender" name="jenis_kelamin" aria-label="Jenis kelamin pemesan">
+          <option value="">Opsional</option>
+          <option value="Laki-laki">Laki-laki</option>
+          <option value="Perempuan">Perempuan</option>
+        </select>
+      </div>
+      <div class="field">
         <label for="whatsapp">Nomor WhatsApp</label>
         <input type="tel" id="whatsapp" placeholder="08xxxxxxxxxx" inputmode="tel" autocomplete="tel" required>
         <small>Gunakan nomor aktif WhatsApp untuk konfirmasi pesanan.</small>
       </div>
+      <div class="field">
+        <label for="customerAddress">Alamat pemesan</label>
+        <textarea id="customerAddress" rows="2" minlength="8" maxlength="500" placeholder="Contoh: Jl. Bau Massepe No. 12, Parepare" required></textarea>
+        <small>Minimal 8 karakter agar alamat pemesan jelas.</small>
+      </div>
+      <?php if (GOODLIFE_CAPTCHA_ENABLED && empty($draft['captcha_verified'])): ?>
+      <div class="field" id="step1CaptchaField">
+        <label for="step1Captcha">Verifikasi keamanan</label>
+        <div class="captcha-row">
+          <img id="step1CaptchaImg" class="captcha-img" src="api/captcha.php" alt="Kode keamanan">
+          <button type="button" id="step1CaptchaRefresh" class="captcha-refresh" title="Ganti kode">↻</button>
+        </div>
+        <input type="text" id="step1Captcha" maxlength="5" autocomplete="off" placeholder="Ketik 5 karakter di atas" required>
+      </div>
+      <?php endif; ?>
       <p class="error" id="step1Error" hidden></p>
       <div class="actions">
         <button type="button" class="btn btn--solid btn--block" id="continue1" disabled>Lanjut</button>
@@ -361,9 +506,18 @@ h2{font-size:clamp(1.22rem, 2.8vw, 1.45rem); margin-bottom:1rem;}
         <strong>Diantarkan ke lokasi</strong>
         <small>Tandai lokasi pada peta. Ongkir dihitung otomatis dari jarak rute.</small>
       </button>
-      <div class="field" id="pickupTimeField" hidden>
-        <label for="pickupTime">Perkiraan waktu pengambilan</label>
-        <input type="time" id="pickupTime">
+      <div id="pickupOptionsWrap" hidden>
+        <label class="outlet-toggle">
+          <input type="checkbox" id="buyAtOutlet">
+          <span>
+            <strong>Apakah pembelian dilakukan langsung di outlet?</strong>
+            <small>Centang jika kamu sedang berada di gerai Good Life saat memesan.</small>
+          </span>
+        </label>
+        <div class="field pickup-time-collapse" id="pickupTimeField">
+          <label for="pickupTime">Perkiraan waktu pengambilan</label>
+          <input type="time" id="pickupTime">
+        </div>
       </div>
       <div id="deliveryDetails" hidden>
         <div class="map-wrap">
@@ -378,8 +532,8 @@ h2{font-size:clamp(1.22rem, 2.8vw, 1.45rem); margin-bottom:1rem;}
           </div>
         </div>
         <div class="field field--address">
-          <label for="address">Alamat atau patokan tambahan (opsional)</label>
-          <input type="text" id="address" placeholder="Nama jalan, nomor rumah, atau patokan">
+          <label for="locationDetail">Detail lokasi atau patokan tambahan (opsional)</label>
+          <input type="text" id="locationDetail" maxlength="500" placeholder="Warna pagar, nomor rumah, atau patokan untuk kurir">
         </div>
         <div>
           <label style="display:block;margin-bottom:.5rem;font-weight:700;color:var(--green-900)">Pembayaran ongkir</label>
@@ -401,7 +555,7 @@ h2{font-size:clamp(1.22rem, 2.8vw, 1.45rem); margin-bottom:1rem;}
         <small>Scan kode QRIS dari e-wallet (DANA, OVO, GoPay, ShopeePay) atau m-banking — nominal terisi otomatis.</small>
       </button>
       <?php if ($cashAccepted): ?>
-        <button type="button" class="choice" data-payment="tunai" style="margin-top:.5rem">
+        <button type="button" class="choice" data-payment="tunai" id="cashMethodBtn" style="margin-top:.5rem">
           <strong>Tunai</strong>
           <small>Bayar cash saat pesanan diambil di toko atau diantar kurir.</small>
         </button>
@@ -411,6 +565,7 @@ h2{font-size:clamp(1.22rem, 2.8vw, 1.45rem); margin-bottom:1rem;}
           <small>Toko saat ini hanya melayani pembayaran via QRIS Dinamis.</small>
         </div>
       <?php endif; ?>
+      <p class="qris-mandatory-note" id="qrisMandatoryNote" hidden>Pembelian mulai dari Rp200.000 ke atas diwajibkan menggunakan pembayaran QRIS.</p>
       <div id="finalSummary" style="margin-top:1.2rem"></div>
       <p class="error" id="step3Error" hidden></p>
       <div class="actions">
@@ -424,27 +579,23 @@ h2{font-size:clamp(1.22rem, 2.8vw, 1.45rem); margin-bottom:1rem;}
 
       <!-- Kotak Pembayaran QRIS -->
       <div id="qrisPayment" class="payment-box" hidden>
-        <h2>QRIS</h2>
-        <p class="intro" style="margin-bottom:.5rem;font-size:.88rem">Scan kode di bawah dengan aplikasi e-wallet atau m-banking. Nominal sudah otomatis terisi.</p>
+        <h2>Pembayaran QRIS</h2>
         <p class="payment-box__amount" id="qrisAmount"></p>
         <p class="payment-box__unique" id="qrisUniqueNote" hidden></p>
         <div class="qris-frame" id="qrisCanvasWrap"></div>
         <div class="payment-box__timer" id="qrisTimer">Batas waktu: 15:00</div>
         <div class="qris-actions">
-          <button type="button" class="btn btn--ghost" id="qrisDownloadBtn">Simpan gambar QRIS</button>
+          <button type="button" class="btn btn--ghost" id="qrisDownloadBtn">Simpan QRIS</button>
         </div>
-        <div style="margin-top:.8rem;padding-top:.8rem;border-top:1px solid var(--border-subtle)">
-          <p class="payment-box__status" id="qrisStatus">Menunggu konfirmasi pembayaran QRIS...</p>
-          <p class="hint" style="margin:.4rem 0 0;font-size:.78rem">Tidak perlu unggah bukti transfer — status pembayaran diverifikasi oleh kasir.</p>
-        </div>
+        <p class="payment-box__status" id="qrisStatus">Menunggu verifikasi pembayaran...</p>
       </div>
 
       <!-- Kotak Pembayaran Tunai -->
       <div id="cashPayment" class="payment-box" hidden>
-        <h2>Pembayaran Tunai</h2>
-        <p class="intro" style="margin-bottom:.6rem;font-size:.9rem">Siapkan uang pas saat pesanan diterima.</p>
+        <h2 id="cashPaymentTitle">Pembayaran Tunai</h2>
+        <p class="intro" id="cashPaymentIntro" style="margin-bottom:.6rem;font-size:.9rem">Siapkan uang pas saat pesanan diterima.</p>
         <p class="payment-box__amount" id="cashAmount"></p>
-        <p class="hint">Silakan bayar tunai kepada kasir toko saat mengambil atau kepada kurir saat pesanan diantarkan.</p>
+        <p class="hint" id="cashPaymentHint">Silakan bayar tunai kepada kasir toko saat mengambil atau kepada kurir saat pesanan diantarkan.</p>
       </div>
 
       <div class="confirm">
@@ -457,6 +608,19 @@ h2{font-size:clamp(1.22rem, 2.8vw, 1.45rem); margin-bottom:1rem;}
   </section>
 </main>
 
+<!-- MODAL KONFIRMASI ATURAN PEMBAYARAN SEBELUM FINAL STEP -->
+<div class="pay-confirm-backdrop" id="paymentConfirmModal" hidden>
+  <section class="pay-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="paymentConfirmTitle" aria-describedby="paymentConfirmRules">
+    <span class="pay-confirm-badge" id="paymentConfirmBadge">Perhatian</span>
+    <h2 id="paymentConfirmTitle">Konfirmasi Sebelum Melanjutkan</h2>
+    <ul class="pay-confirm-rules" id="paymentConfirmRules"></ul>
+    <div class="pay-confirm-actions">
+      <button type="button" class="btn btn--ghost" id="paymentConfirmCancel">Periksa lagi</button>
+      <button type="button" class="btn btn--solid" id="paymentConfirmProceed">Saya Paham, Lanjutkan</button>
+    </div>
+  </section>
+</div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
@@ -464,8 +628,9 @@ document.addEventListener('DOMContentLoaded', function () {
   var items = <?php echo $draftJson; ?>;
   var draftToken = <?php echo json_encode($draft['token']); ?>;
   var store = [<?php echo json_encode($storeLatitude); ?>, <?php echo json_encode($storeLongitude); ?>];
+  var parepareBounds = <?php echo json_encode(goodlife_parepare_bounds()); ?>;
   var subtotal = <?php echo (int)$draft['subtotal']; ?>;
-  var state = { name: '', whatsapp: '', delivery: null, pickupTime: '', location: null, address: '', shippingMethod: 'qris', paymentMethod: 'qris', distance: null, fee: 0 };
+  var state = { name: '', gender: '', whatsapp: '', customerAddress: '', delivery: null, buyAtOutlet: false, pickupTime: '', location: null, locationDetail: '', shippingMethod: 'qris', paymentMethod: 'qris', distance: null, fee: 0 };
   var map = null;
   var marker = null;
   var routeLine = null;
@@ -508,8 +673,14 @@ document.addEventListener('DOMContentLoaded', function () {
     return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
+  function isWithinParepare(lat, lng) {
+    return lat >= parepareBounds.min_lat && lat <= parepareBounds.max_lat &&
+      lng >= parepareBounds.min_lng && lng <= parepareBounds.max_lng;
+  }
+
   function updateLocation(lat, lng) {
     state.location = [lat, lng];
+    state.locationValid = isWithinParepare(lat, lng);
     if (!marker) {
       marker = L.marker(state.location, { draggable: true }).addTo(map);
       marker.on('dragend', function (e) {
@@ -526,17 +697,27 @@ document.addEventListener('DOMContentLoaded', function () {
     state.distance = straight * 1.3;
     state.fee = calculateFee(state.distance);
     document.getElementById('distanceText').textContent = 'Estimasi rute ' + state.distance.toFixed(2) + ' km';
-    document.getElementById('shippingFee').textContent = 'Ongkir ' + rupiah(state.fee);
+    if (!state.locationValid) {
+      document.getElementById('shippingFee').textContent = 'Di luar area Parepare';
+      showError('step2Error', 'Lokasi berada di luar jangkauan pesan-antar Good Life Parepare.');
+    } else {
+      document.getElementById('shippingFee').textContent = 'Ongkir ' + rupiah(state.fee);
+      showError('step2Error', '');
+    }
     validateStep2();
   }
 
   function initMap() {
     if (map) return;
-    map = L.map('deliveryMap').setView(store, 13);
+    map = L.map('deliveryMap', { minZoom: 11 }).setView(store, 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; OpenStreetMap'
     }).addTo(map);
+    L.rectangle(
+      [[parepareBounds.min_lat, parepareBounds.min_lng], [parepareBounds.max_lat, parepareBounds.max_lng]],
+      { color: '#234A2E', weight: 1.5, dashArray: '6 6', fillOpacity: 0.03, interactive: false }
+    ).addTo(map);
     L.marker(store, { title: 'Good Life Parepare' }).addTo(map).bindPopup('Good Life Parepare');
     map.on('click', function (e) { updateLocation(e.latlng.lat, e.latlng.lng); });
   }
@@ -544,9 +725,9 @@ document.addEventListener('DOMContentLoaded', function () {
   function validateStep2() {
     var valid = false;
     if (state.delivery === 'ambil') {
-      valid = Boolean(state.pickupTime);
+      valid = state.buyAtOutlet || Boolean(state.pickupTime);
     } else if (state.delivery === 'antar') {
-      valid = Boolean(state.location && state.shippingMethod);
+      valid = Boolean(state.location && state.locationValid && state.shippingMethod);
     }
     document.getElementById('continue2').disabled = !valid;
     return valid;
@@ -573,7 +754,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (uniqueNote) {
       var kodeUnik = Number(order.kode_unik || 0);
       if (kodeUnik > 0) {
-        uniqueNote.textContent = 'Termasuk kode unik +Rp' + kodeUnik + ' untuk pencocokan mutasi oleh kasir';
+        uniqueNote.textContent = 'Termasuk kode unik +Rp' + kodeUnik;
         uniqueNote.hidden = false;
       } else {
         uniqueNote.hidden = true;
@@ -586,7 +767,7 @@ document.addEventListener('DOMContentLoaded', function () {
         text: order.qris_payload,
         width: 220,
         height: 220,
-        colorDark: '#16321F',
+        colorDark: '#000000',
         colorLight: '#FFFFFF',
         correctLevel: QRCode.CorrectLevel.M
       });
@@ -645,13 +826,38 @@ document.addEventListener('DOMContentLoaded', function () {
     paymentInterval = window.setInterval(poll, 4000);
   }
 
+  function updatePaymentRules() {
+    var orderTotal = subtotal + (state.delivery === 'antar' ? state.fee : 0);
+    var forceQris = orderTotal >= 200000;
+    var cashBtn = document.getElementById('cashMethodBtn');
+    var qrisBtn = document.querySelector('[data-payment="qris"]');
+    var mandatoryNote = document.getElementById('qrisMandatoryNote');
+
+    if (mandatoryNote) {
+      mandatoryNote.hidden = !forceQris;
+    }
+    if (cashBtn) {
+      cashBtn.disabled = forceQris;
+      cashBtn.setAttribute('aria-disabled', forceQris ? 'true' : 'false');
+    }
+    if (forceQris) {
+      state.paymentMethod = 'qris';
+      document.querySelectorAll('[data-payment]').forEach(function (c) {
+        c.classList.toggle('is-selected', c === qrisBtn);
+      });
+    }
+  }
+
   function renderFinalSummary() {
     var final = document.getElementById('finalSummary');
     final.innerHTML = '';
     var orderTotal = subtotal + (state.delivery === 'antar' ? state.fee : 0);
+    var deliveryLabel = state.delivery === 'antar'
+      ? rupiah(state.fee)
+      : (state.buyAtOutlet ? 'Beli di outlet' : 'Ambil di toko');
     [
       ['Subtotal', rupiah(subtotal)],
-      ['Pengiriman', state.delivery === 'antar' ? rupiah(state.fee) : 'Ambil di toko'],
+      ['Pengiriman', deliveryLabel],
       ['Total pembayaran', rupiah(orderTotal)]
     ].forEach(function (entry, idx) {
       var row = document.createElement('div');
@@ -664,60 +870,166 @@ document.addEventListener('DOMContentLoaded', function () {
       row.appendChild(val);
       final.appendChild(row);
     });
+    updatePaymentRules();
   }
 
   // Step 1 Event Listeners
   var whatsappInput = document.getElementById('whatsapp');
   var nameInput = document.getElementById('customerName');
+  var genderSelect = document.getElementById('customerGender');
+  var customerAddressInput = document.getElementById('customerAddress');
+  var step1CaptchaField = document.getElementById('step1CaptchaField');
+  var step1CaptchaImg = document.getElementById('step1CaptchaImg');
+  var step1CaptchaRefresh = document.getElementById('step1CaptchaRefresh');
+  var step1CaptchaInput = document.getElementById('step1Captcha');
+  var step1CaptchaVerified = <?php echo (!GOODLIFE_CAPTCHA_ENABLED || !empty($draft['captcha_verified'])) ? 'true' : 'false'; ?>;
+
+  function refreshStep1Captcha() {
+    if (step1CaptchaImg) step1CaptchaImg.src = 'api/captcha.php?t=' + Date.now();
+    if (step1CaptchaInput) step1CaptchaInput.value = '';
+  }
+  if (step1CaptchaRefresh) {
+    step1CaptchaRefresh.addEventListener('click', function () {
+      refreshStep1Captcha();
+      checkStep1();
+      if (step1CaptchaInput) step1CaptchaInput.focus();
+    });
+  }
+
   function checkStep1() {
-    document.getElementById('continue1').disabled = !nameInput.value.trim() || !validWhatsApp(normalizeWhatsApp(whatsappInput.value));
+    var captchaOk = step1CaptchaVerified || (step1CaptchaInput && step1CaptchaInput.value.trim().length === 5);
+    var addressValid = customerAddressInput.value.trim().length >= 8;
+    document.getElementById('continue1').disabled =
+      !nameInput.value.trim() ||
+      !validWhatsApp(normalizeWhatsApp(whatsappInput.value)) ||
+      !addressValid ||
+      !captchaOk;
   }
   nameInput.addEventListener('input', checkStep1);
   whatsappInput.addEventListener('input', checkStep1);
+  customerAddressInput.addEventListener('input', checkStep1);
+  if (step1CaptchaInput) step1CaptchaInput.addEventListener('input', checkStep1);
+  if (genderSelect) {
+    genderSelect.addEventListener('change', function () {
+      state.gender = genderSelect.value;
+      checkStep1();
+    });
+  }
 
   document.getElementById('continue1').addEventListener('click', function () {
     state.name = nameInput.value.trim();
+    state.gender = genderSelect ? genderSelect.value : '';
     state.whatsapp = normalizeWhatsApp(whatsappInput.value);
+    state.customerAddress = customerAddressInput.value.trim();
     if (!state.name || !validWhatsApp(state.whatsapp)) {
-      showError('step1Error', 'Masukkan nama pemesan dan nomor WhatsApp Indonesia yang valid.');
+      showError('step1Error', 'Lengkapi nama pemesan dan nomor WhatsApp yang valid.');
       return;
     }
+    if (state.customerAddress.length < 8) {
+      showError('step1Error', 'Alamat pemesan minimal 8 karakter.');
+      return;
+    }
+    if (step1CaptchaVerified) {
+      showError('step1Error', '');
+      goToStep(2);
+      return;
+    }
+    var captchaVal = step1CaptchaInput ? step1CaptchaInput.value.trim() : '';
+    if (captchaVal.length !== 5) {
+      showError('step1Error', 'Masukkan 5 karakter kode keamanan terlebih dahulu.');
+      return;
+    }
+    var btn = document.getElementById('continue1');
+    btn.disabled = true;
+    btn.textContent = 'Memverifikasi...';
     showError('step1Error', '');
-    goToStep(2);
+    fetch('api/verify_captcha.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ checkout_token: draftToken, captcha: captchaVal })
+    })
+      .then(function (res) {
+        return res.json().then(function (data) {
+          if (!res.ok || !data.ok) throw new Error(data.error || 'Kode keamanan tidak sesuai.');
+          return data;
+        });
+      })
+      .then(function () {
+        step1CaptchaVerified = true;
+        if (step1CaptchaField) step1CaptchaField.hidden = true;
+        btn.textContent = 'Lanjut';
+        btn.disabled = false;
+        goToStep(2);
+      })
+      .catch(function (err) {
+        showError('step1Error', err.message || 'Kode keamanan tidak sesuai.');
+        refreshStep1Captcha();
+        btn.textContent = 'Lanjut';
+        checkStep1();
+        if (step1CaptchaInput) step1CaptchaInput.focus();
+      });
   });
 
   // Step 2 Event Listeners
+  var buyAtOutletCheckbox = document.getElementById('buyAtOutlet');
+  var pickupTimeField = document.getElementById('pickupTimeField');
+  var pickupTimeInput = document.getElementById('pickupTime');
+  var pickupOptionsWrap = document.getElementById('pickupOptionsWrap');
+
+  buyAtOutletCheckbox.addEventListener('change', function () {
+    state.buyAtOutlet = buyAtOutletCheckbox.checked;
+    pickupTimeField.classList.toggle('is-hidden', state.buyAtOutlet);
+    if (state.buyAtOutlet) {
+      state.pickupTime = '';
+      pickupTimeInput.value = '';
+    }
+    validateStep2();
+  });
+
   document.querySelectorAll('[data-delivery]').forEach(function (button) {
     button.addEventListener('click', function () {
       document.querySelectorAll('[data-delivery]').forEach(function (c) { c.classList.toggle('is-selected', c === button); });
       state.delivery = button.dataset.delivery;
       var details = document.getElementById('deliveryDetails');
       details.hidden = state.delivery !== 'antar';
-      var pickupTimeField = document.getElementById('pickupTimeField');
-      pickupTimeField.hidden = state.delivery !== 'ambil';
+      pickupOptionsWrap.hidden = state.delivery !== 'ambil';
       if (state.delivery !== 'ambil') {
         state.pickupTime = '';
-        document.getElementById('pickupTime').value = '';
+        state.buyAtOutlet = false;
+        buyAtOutletCheckbox.checked = false;
+        pickupTimeField.classList.remove('is-hidden');
+        pickupTimeInput.value = '';
       }
       if (state.delivery === 'antar') {
         initMap();
         setTimeout(function () { map.invalidateSize(); }, 200);
+        if (state.location && !state.locationValid) {
+          showError('step2Error', 'Lokasi berada di luar jangkauan pesan-antar Good Life Parepare.');
+        }
+      } else {
+        showError('step2Error', '');
       }
       validateStep2();
     });
   });
 
-  document.getElementById('pickupTime').addEventListener('change', function (e) {
+  pickupTimeInput.addEventListener('change', function (e) {
     state.pickupTime = e.target.value;
     validateStep2();
   });
 
   document.getElementById('locateMe').addEventListener('click', function () {
-    if (!navigator.geolocation) { alert('Browser tidak mendukung deteksi lokasi.'); return; }
+    if (!navigator.geolocation) {
+      showError('step2Error', 'Browser tidak mendukung deteksi lokasi otomatis. Silakan tandai lokasi secara manual di peta.');
+      return;
+    }
+    showError('step2Error', '');
     navigator.geolocation.getCurrentPosition(function (pos) {
       updateLocation(pos.coords.latitude, pos.coords.longitude);
       map.setView([pos.coords.latitude, pos.coords.longitude], 15);
-    }, function () { alert('Gagal mendeteksi lokasi. Silakan pilih lokasi secara manual di peta.'); });
+    }, function () {
+      showError('step2Error', 'Gagal mendeteksi lokasi otomatis. Silakan geser atau klik titik lokasi secara manual di peta.');
+    });
   });
 
   document.querySelectorAll('[data-shipping-pay]').forEach(function (btn) {
@@ -735,7 +1047,7 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
     showError('step2Error', '');
-    state.address = document.getElementById('address').value.trim();
+    state.locationDetail = document.getElementById('locationDetail').value.trim();
     renderFinalSummary();
     document.getElementById('placeOrder').disabled = false;
     goToStep(3);
@@ -744,6 +1056,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // Step 3 Event Listeners
   document.querySelectorAll('[data-payment]').forEach(function (btn) {
     btn.addEventListener('click', function () {
+      if (btn.disabled || btn.getAttribute('aria-disabled') === 'true') return;
       document.querySelectorAll('[data-payment]').forEach(function (c) { c.classList.toggle('is-selected', c === btn); });
       state.paymentMethod = btn.dataset.payment;
     });
@@ -751,10 +1064,80 @@ document.addEventListener('DOMContentLoaded', function () {
 
   document.getElementById('back3').addEventListener('click', function () { goToStep(2); });
 
-  document.getElementById('placeOrder').addEventListener('click', function () {
+  var paymentConfirmModal = document.getElementById('paymentConfirmModal');
+  var paymentConfirmBadge = document.getElementById('paymentConfirmBadge');
+  var paymentConfirmTitle = document.getElementById('paymentConfirmTitle');
+  var paymentConfirmRules = document.getElementById('paymentConfirmRules');
+  var paymentConfirmCancel = document.getElementById('paymentConfirmCancel');
+  var paymentConfirmProceed = document.getElementById('paymentConfirmProceed');
+
+  function closePaymentConfirmModal() {
+    if (paymentConfirmModal) {
+      paymentConfirmModal.hidden = true;
+    }
+  }
+
+  function appendRuleItem(parts) {
+    var li = document.createElement('li');
+    parts.forEach(function (part) {
+      if (typeof part === 'string') {
+        li.appendChild(document.createTextNode(part));
+      } else if (part && part.strong) {
+        var b = document.createElement('strong');
+        b.textContent = part.strong;
+        li.appendChild(b);
+      }
+    });
+    paymentConfirmRules.appendChild(li);
+  }
+
+  function openPaymentConfirmModal() {
+    var isDelivery = state.delivery === 'antar';
+    var fee = isDelivery ? state.fee : 0;
+    var orderTotal = subtotal + fee;
+    var isFoodQris = state.paymentMethod === 'qris';
+    var isShipQris = isDelivery && state.shippingMethod === 'qris';
+    var isShipCash = isDelivery && state.shippingMethod === 'tunai';
+
+    paymentConfirmRules.innerHTML = '';
+
+    if (isFoodQris && isShipCash && fee > 0) {
+      paymentConfirmBadge.textContent = 'QRIS Makanan + Ongkir Tunai';
+      paymentConfirmTitle.textContent = 'Perhatian sebelum lanjut ke QRIS';
+      appendRuleItem(['Makanan ', { strong: 'tidak akan diproses dapur' }, ' sebelum pembayaran QRIS makanan (', { strong: rupiah(subtotal) }, ' + kode unik) dikonfirmasi lunas oleh kasir.']);
+      appendRuleItem(['Ongkos kirim sebesar ', { strong: rupiah(fee) }, ' dibayar ', { strong: 'tunai langsung ke kurir' }, ' saat pesanan tiba (total keseluruhan ', { strong: rupiah(orderTotal) }, ').']);
+    } else if (isFoodQris) {
+      paymentConfirmBadge.textContent = 'Pembayaran QRIS';
+      paymentConfirmTitle.textContent = 'Perhatian sebelum lanjut ke QRIS';
+      appendRuleItem(['Makanan ', { strong: 'tidak akan diproses dapur' }, ' sebelum pembayaran QRIS (', { strong: rupiah(orderTotal) }, ' + kode unik) dikonfirmasi lunas oleh kasir.']);
+      appendRuleItem(['Setelah melakukan transfer, tunggu kasir memverifikasi pembayaran sesuai nominal kode unik hingga status berubah menjadi lunas.']);
+    } else if (!isFoodQris && isShipQris && fee > 0) {
+      paymentConfirmBadge.textContent = 'Ongkir QRIS + Makanan Tunai';
+      paymentConfirmTitle.textContent = 'Perhatian pembayaran ongkir QRIS';
+      appendRuleItem(['Karena ongkos kirim menggunakan QRIS, makanan ', { strong: 'tidak akan diproses maupun diantarkan' }, ' sebelum pembayaran QRIS ongkir (', { strong: rupiah(fee) }, ' + kode unik) dikonfirmasi lunas oleh kasir.']);
+      appendRuleItem(['Pembayaran makanan sebesar ', { strong: rupiah(subtotal) }, ' dibayar ', { strong: 'tunai ke kurir' }, ' saat pesanan tiba (total keseluruhan ', { strong: rupiah(orderTotal) }, ').']);
+    } else {
+      paymentConfirmBadge.textContent = 'Pembayaran Tunai';
+      paymentConfirmTitle.textContent = 'Konfirmasi pesanan tunai';
+      appendRuleItem(['Pesanan akan langsung masuk antrean dapur setelah dibuat dan ', { strong: 'tidak dapat dibatalkan sepihak' }, ' setelah mulai diproses.']);
+      appendRuleItem(['Siapkan uang pas sebesar ', { strong: rupiah(orderTotal) }, isDelivery ? ' untuk dibayar tunai ke kurir saat pesanan tiba.' : ' untuk dibayar tunai ke kasir saat pengambilan di toko.']);
+      appendRuleItem(['Pastikan nomor WhatsApp kamu aktif agar mudah dihubungi jika diperlukan.']);
+    }
+
+    paymentConfirmModal.hidden = false;
+    if (paymentConfirmProceed) {
+      paymentConfirmProceed.focus();
+    }
+  }
+
+  function submitOrderNow() {
     var button = document.getElementById('placeOrder');
     button.disabled = true;
     button.textContent = 'Memproses...';
+    if (paymentConfirmProceed) {
+      paymentConfirmProceed.disabled = true;
+    }
+    closePaymentConfirmModal();
     showError('step3Error', '');
 
     fetch('api/submit_order.php', {
@@ -763,10 +1146,13 @@ document.addEventListener('DOMContentLoaded', function () {
       body: JSON.stringify({
         checkout_token: draftToken,
         nama: state.name,
+        jenis_kelamin: state.gender || null,
         whatsapp: state.whatsapp,
         pengiriman: state.delivery,
-        waktu_pengambilan: state.delivery === 'ambil' ? state.pickupTime : null,
-        alamat: state.address,
+        beli_di_outlet: state.delivery === 'ambil' && state.buyAtOutlet,
+        waktu_pengambilan: (state.delivery === 'ambil' && !state.buyAtOutlet) ? state.pickupTime : null,
+        alamat: state.customerAddress,
+        patokan_lokasi: state.delivery === 'antar' ? state.locationDetail : '',
         latitude: state.location ? state.location[0] : null,
         longitude: state.location ? state.location[1] : null,
         bayar_ongkir: state.delivery === 'antar' ? state.shippingMethod : null,
@@ -784,13 +1170,25 @@ document.addEventListener('DOMContentLoaded', function () {
         if (data.order.qris_payload) {
           startQrisPayment(data.order);
         }
+        var cashBox = document.getElementById('cashPayment');
+        var cashTitle = document.getElementById('cashPaymentTitle');
+        var cashIntro = document.getElementById('cashPaymentIntro');
+        var cashHint = document.getElementById('cashPaymentHint');
         if (data.order.metode_bayar === 'tunai') {
-          var cashBox = document.getElementById('cashPayment');
           cashBox.hidden = false;
           var cashDue = (data.order.pengiriman === 'antar' && data.order.bayar_ongkir === 'qris')
             ? data.order.subtotal
             : data.order.total;
+          if (cashTitle) cashTitle.textContent = 'Pembayaran Tunai';
+          if (cashIntro) cashIntro.textContent = 'Siapkan uang pas saat pesanan diterima.';
           document.getElementById('cashAmount').textContent = rupiah(cashDue);
+          if (cashHint) cashHint.textContent = 'Silakan bayar tunai kepada kasir toko saat mengambil atau kepada kurir saat pesanan diantarkan.';
+        } else if (data.order.metode_bayar === 'qris' && data.order.pengiriman === 'antar' && data.order.bayar_ongkir === 'tunai' && Number(data.order.ongkir || 0) > 0) {
+          cashBox.hidden = false;
+          if (cashTitle) cashTitle.textContent = 'Ongkir Tunai ke Kurir';
+          if (cashIntro) cashIntro.textContent = 'Nominal di bawah dibayar tunai langsung ke kurir saat pesanan tiba (makanan dibayar lewat QRIS di atas).';
+          document.getElementById('cashAmount').textContent = rupiah(data.order.ongkir);
+          if (cashHint) cashHint.textContent = 'Total pesanan keseluruhan ' + rupiah(data.order.total) + ' (Makanan QRIS ' + rupiah(data.order.subtotal) + ' + Ongkir Tunai ' + rupiah(data.order.ongkir) + ').';
         }
 
         var statuses = data.order.pengiriman === 'antar'
@@ -813,7 +1211,32 @@ document.addEventListener('DOMContentLoaded', function () {
         showError('step3Error', err.message || 'Terjadi kesalahan jaringan, coba lagi.');
         button.disabled = false;
         button.textContent = 'Buat pesanan';
+        if (paymentConfirmProceed) {
+          paymentConfirmProceed.disabled = false;
+        }
       });
+  }
+
+  document.getElementById('placeOrder').addEventListener('click', function () {
+    showError('step3Error', '');
+    openPaymentConfirmModal();
+  });
+
+  if (paymentConfirmCancel) {
+    paymentConfirmCancel.addEventListener('click', closePaymentConfirmModal);
+  }
+  if (paymentConfirmProceed) {
+    paymentConfirmProceed.addEventListener('click', submitOrderNow);
+  }
+  if (paymentConfirmModal) {
+    paymentConfirmModal.addEventListener('click', function (e) {
+      if (e.target === paymentConfirmModal) closePaymentConfirmModal();
+    });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && paymentConfirmModal && !paymentConfirmModal.hidden) {
+      closePaymentConfirmModal();
+    }
   });
 });
 </script>

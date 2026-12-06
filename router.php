@@ -12,6 +12,8 @@ $rawUri = $_SERVER['REQUEST_URI'] ?? '/';
 $uri = parse_url($rawUri, PHP_URL_PATH) ?: '/';
 $root = __DIR__;
 
+require_once $root . '/backend/bootstrap.php';
+
 // -------------------------------------------------------------
 // 1. KEAMANAN DASAR: Blokir Path Traversal & File Tersembunyi
 // -------------------------------------------------------------
@@ -88,8 +90,9 @@ if ($isStaticRequest) {
 
     if ($filePath) {
         $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
-        // Blokir jika mencoba mengakses file PHP lewat jalur statis
-        if ($ext === 'php') {
+        $baseName = strtolower(basename($filePath));
+        // Blokir jika mencoba mengakses file PHP atau file QRIS statis pribadi lewat jalur statis
+        if ($ext === 'php' || strpos($baseName, 'qris') !== false) {
             http_response_code(403);
             exit('Akses ditolak.');
         }
@@ -133,6 +136,8 @@ if ($uri === '/media.php') {
 // -------------------------------------------------------------
 $allowedCustomerApis = [
     '/api/captcha.php'           => '/backend/api/captcha.php',
+    '/api/verify_captcha.php'    => '/backend/api/verify_captcha.php',
+    '/api/regenerate_qris.php'   => '/backend/api/regenerate_qris.php',
     '/api/start_checkout.php'    => '/backend/api/start_checkout.php',
     '/api/submit_order.php'      => '/backend/api/submit_order.php',
     '/api/check_order.php'       => '/backend/api/check_order.php',
@@ -160,6 +165,7 @@ $allowedAdminRoutes = [
     '/admin/login.php'                   => '/backend/admin/login.php',
     '/admin/menu.php'                    => '/backend/admin/menu.php',
     '/admin/pesanan.php'                 => '/backend/admin/pesanan.php',
+    '/admin/statistik.php'               => '/backend/admin/statistik.php',
     '/admin/pengaturan.php'              => '/backend/admin/pengaturan.php',
 
     // Admin APIs
@@ -177,6 +183,7 @@ $allowedAdminRoutes = [
     '/admin/api/update_cash_acceptance.php' => '/backend/admin/api/update_cash_acceptance.php',
     '/admin/api/update_status.php'       => '/backend/admin/api/update_status.php',
     '/admin/api/update_store_status.php' => '/backend/admin/api/update_store_status.php',
+    '/admin/api/update_support_status.php' => '/backend/admin/api/update_support_status.php',
 ];
 
 if (isset($allowedAdminRoutes[$uri])) {
@@ -212,6 +219,7 @@ $allowedPages = [
 if (isset($allowedPages[$uri])) {
     $targetFile = $root . $allowedPages[$uri];
     if (file_exists($targetFile)) {
+        goodlife_db_record_visit($uri);
         require $targetFile;
         exit;
     }

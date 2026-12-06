@@ -3,6 +3,7 @@
 // On Windows, set OPENSSL_CONF to PHP's openssl.cnf before generating keys; then set the three VAPID
 // environment variables. Keep the private key secret. Web Push requires HTTPS except on localhost.
 require_once __DIR__ . '/bootstrap.php';
+require_once GOODLIFE_ROOT_PATH . '/vendor/autoload.php';
 
 use Minishlink\WebPush\Subscription;
 use Minishlink\WebPush\VAPID;
@@ -10,19 +11,31 @@ use Minishlink\WebPush\WebPush;
 
 function admin_push_vapid_config()
 {
+    $localConfig = [];
+    $localPath = GOODLIFE_ROOT_PATH . '/vapid-config.local.php';
+    if (is_file($localPath)) {
+        $loaded = require $localPath;
+        if (is_array($loaded)) {
+            $localConfig = $loaded;
+        }
+    }
+
     $publicKey = getenv('VAPID_PUBLIC_KEY');
     $privateKey = getenv('VAPID_PRIVATE_KEY');
     $subject = getenv('VAPID_SUBJECT');
-    if (!is_string($publicKey) || trim($publicKey) === '' ||
-        !is_string($privateKey) || trim($privateKey) === '' ||
-        !is_string($subject) || trim($subject) === '') {
+
+    $publicKey = (is_string($publicKey) && trim($publicKey) !== '') ? trim($publicKey) : trim((string)($localConfig['publicKey'] ?? ''));
+    $privateKey = (is_string($privateKey) && trim($privateKey) !== '') ? trim($privateKey) : trim((string)($localConfig['privateKey'] ?? ''));
+    $subject = (is_string($subject) && trim($subject) !== '') ? trim($subject) : trim((string)($localConfig['subject'] ?? ''));
+
+    if ($publicKey === '' || $privateKey === '' || $subject === '') {
         throw new RuntimeException('VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, and VAPID_SUBJECT must be configured.');
     }
 
     $config = [
-        'subject' => trim($subject),
-        'publicKey' => trim($publicKey),
-        'privateKey' => trim($privateKey),
+        'subject' => $subject,
+        'publicKey' => $publicKey,
+        'privateKey' => $privateKey,
     ];
     VAPID::validate($config);
     return $config;
@@ -45,7 +58,6 @@ function admin_push_send_new_order($order)
         return;
     }
 
-    require_once ADMIN_ROOT . 'vendor/autoload.php';
     $vapid = admin_push_vapid_config();
     $webPush = new WebPush(
         ['VAPID' => $vapid],

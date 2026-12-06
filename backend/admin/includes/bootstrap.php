@@ -4,27 +4,13 @@ require_once __DIR__ . '/../../database/repository.php';
 
 function admin_start_session()
 {
-    if (session_status() === PHP_SESSION_ACTIVE) {
-        return;
-    }
-
-    ini_set('session.use_strict_mode', '1');
-    ini_set('session.use_only_cookies', '1');
-    $secure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
-    session_set_cookie_params([
-        'lifetime' => 0,
-        'path' => '/',
-        'secure' => $secure,
-        'httponly' => true,
-        'samesite' => 'Lax',
-    ]);
-    session_start();
+    goodlife_start_session();
 }
 
 admin_start_session();
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
-const ADMIN_ROOT = __DIR__ . '/../../';
+const ADMIN_ROOT = __DIR__ . '/../../../';
 
 function admin_require_auth()
 {

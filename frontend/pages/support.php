@@ -17,6 +17,7 @@ $toko = is_array($storeConfig) ? array_merge($storeDefaults, $storeConfig) : $st
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Support — Good Life Parepare</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
 <link href="assets/site-motion.css?v=<?php echo @filemtime(dirname(__DIR__, 2) . '/assets/site-motion.css') ?: time(); ?>" rel="stylesheet">
 
 <style>
@@ -192,8 +193,10 @@ img{max-width:100%; display:block;}
 .support-form__row input:focus,
 .support-form__row select:focus,
 .support-form__row textarea:focus{
-  outline:none;
+  outline:2px solid var(--green-500);
+  outline-offset:2px;
   border-color:var(--green-500);
+  box-shadow:0 0 0 3px rgba(62,122,79,0.16);
 }
 .support-form__two{display:grid; grid-template-columns:1fr 1fr; gap:1.1rem;}
 .support-form__msg{font-size:0.88rem; margin:0; min-height:1.2em;}
@@ -218,7 +221,7 @@ img{max-width:100%; display:block;}
 <nav class="gl-navbar" id="glNavbar">
   <div class="gl-navbar__inner">
     <a href="beranda.php" class="gl-navbar__logo">
-      <img class="gl-navbar__logo-image" src="assets/logo.jpeg" alt="Logo Good Life">
+      <img class="gl-navbar__logo-image" src="assets/logo.jpeg?v=3" alt="Logo Good Life">
       <img class="gl-navbar__logo-name" src="assets/text_name.jpeg" alt="Good Life">
     </a>
     <button class="gl-navbar__toggle" id="glNavToggle" aria-label="Buka menu" aria-expanded="false">
@@ -233,7 +236,28 @@ img{max-width:100%; display:block;}
   </div>
 </nav>
 
+<!-- MOBILE BOTTOM TAB BAR -->
+<nav class="gl-bottom-nav" aria-label="Navigasi utama mobile">
+  <a href="beranda.php" class="gl-bottom-nav__item">
+    <span class="gl-bottom-nav__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
+    <span>Beranda</span>
+  </a>
+  <a href="pesan.php" class="gl-bottom-nav__item">
+    <span class="gl-bottom-nav__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
+    <span>Pesan</span>
+  </a>
+  <a href="faq.php" class="gl-bottom-nav__item">
+    <span class="gl-bottom-nav__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span>
+    <span>FAQ</span>
+  </a>
+  <a href="support.php" class="gl-bottom-nav__item is-active" aria-current="page">
+    <span class="gl-bottom-nav__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>
+    <span>Support</span>
+  </a>
+</nav>
+
 <!-- MINI-HERO -->
+<main>
 <header class="mini-hero">
   <div class="mini-hero__bg" style="background-image:url('assets/gud.png');"></div>
   <div class="mini-hero__overlay"></div>
@@ -334,6 +358,7 @@ img{max-width:100%; display:block;}
     <p class="support-form__msg" id="supportFormMsg"></p>
   </form>
 </section>
+</main>
 
 <!-- FOOTER -->
 <footer class="gl-footer">
@@ -351,7 +376,7 @@ img{max-width:100%; display:block;}
       </div>
       <div>
         <h4>Kontak</h4>
-        <a href="https://wa.me/<?php echo $toko['wa']; ?>">WA <?php echo $toko['wa']; ?></a>
+        <a href="https://wa.me/<?php echo htmlspecialchars((string)$toko['wa'], ENT_QUOTES, 'UTF-8'); ?>">WA <?php echo htmlspecialchars((string)$toko['wa'], ENT_QUOTES, 'UTF-8'); ?></a>
         <a href="support.php">Support</a>
       </div>
     </div>

@@ -57,8 +57,34 @@ require __DIR__ . '/includes/header.php';
 .orders-table .actions{flex-direction:column;align-items:stretch;gap:.35rem;min-width:136px}
 .orders-table .actions .btn{padding:.44rem .68rem;font-size:.78rem;width:100%}
 .orders-pay-cell{display:flex;flex-direction:column;align-items:flex-start;gap:.3rem}
+@media(max-width:760px){
+  .order-status-nav{scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:.25rem}
+  .order-status-nav::-webkit-scrollbar{display:none}
+  .order-status-tab{padding:.44rem .65rem;font-size:.78rem}
+  .orders-table{min-width:0;width:100%}
+  .orders-table .actions{min-width:0;width:100%;flex-direction:row;flex-wrap:wrap;gap:.4rem}
+  .orders-table .actions .btn{width:auto;flex:1 1 calc(50% - .4rem)}
+  .orders-pay-cell{align-items:flex-end}
+}
 .badge--unique{background:#E8F3EB;color:var(--green-900);border:1px solid #BFD7C5;font-weight:700}
+.copy-toast{
+  position:fixed;top:1.15rem;right:1.15rem;z-index:1200;
+  display:flex;align-items:center;gap:.55rem;
+  background:var(--green-900);color:#fff;
+  padding:.78rem 1.1rem;border-radius:var(--radius);
+  box-shadow:0 14px 34px rgba(14,34,21,.28);
+  border:1px solid rgba(255,255,255,.16);
+  font-size:.86rem;font-weight:700;
+  opacity:0;transform:translateX(120%);pointer-events:none;
+  transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .25s ease;
+}
+.copy-toast.is-visible{opacity:1;transform:translateX(0);pointer-events:auto}
+.copy-toast svg{width:17px;height:17px;flex-shrink:0}
 </style>
+<div class="copy-toast" id="copyToast" role="status" aria-live="polite">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="copyToastText">Detail pesanan berhasil disalin</span>
+</div>
 <script>
 var csrfToken = <?php echo json_encode($csrf); ?>;
 var ordersBody = document.getElementById('ordersBody');
@@ -101,7 +127,9 @@ function nextOrderStatus(order) {
 }
 function canAdvanceOrder(order, nextStatus) {
   var isPaid = order.status_pembayaran === 'Lunas';
-  if (order.metode_bayar === 'qris' && !isPaid) return false;
+  var requiresPrepayQris = order.metode_bayar === 'qris' ||
+    (order.pengiriman === 'antar' && order.bayar_ongkir === 'qris');
+  if (requiresPrepayQris && !isPaid) return false;
   return nextStatus !== 'Selesai' || isPaid;
 }
 function orderStatus(order) {
@@ -145,6 +173,7 @@ function renderOrders(orders) {
       Number.isFinite(latitude) && Number.isFinite(longitude) &&
       latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180;
     var route = hasRoute ? '<a class="btn btn--secondary" data-route-link target="_blank" rel="noopener">Buka Rute Maps</a>' : '';
+    var copyButton = '<button type="button" class="btn btn--secondary" data-copy-order="' + escapeText(order.id) + '">Salin detail pesanan</button>';
     var nextStatus = order.status === 'Ditolak' ? '' : nextOrderStatus(order);
     var statusButton = nextStatus
       ? '<button type="button" class="btn btn--primary" data-order-action="status" data-order-id="' + escapeText(order.id) + '"' +
@@ -183,19 +212,26 @@ function renderOrders(orders) {
     } else if (order.status === 'Diproses') {
       statusBadgeClass = 'badge--info';
     }
-    row.innerHTML = '<td><strong>' + escapeText(order.id) + '</strong><br><span class="badge" style="margin-top:4px">' + escapeText(order.pengiriman === 'antar' ? 'Diantar' : 'Ambil') + '</span></td>' +
-      '<td>' + escapeText(order.tanggal || '-') +
-        (order.waktu_pengambilan ? '<br><span class="muted">Ambil: ' + escapeText(order.waktu_pengambilan) + '</span>' : '') +
-      '</td>' +
-      '<td><strong>' + escapeText(order.nama_pemesan || 'Data lama') + '</strong>' +
+    var pickupInfoHtml = '';
+    if (order.pengiriman === 'ambil') {
+      if (order.beli_di_outlet) {
+        pickupInfoHtml = '<br><span class="muted">Beli di outlet</span>';
+      } else if (order.waktu_pengambilan) {
+        pickupInfoHtml = '<br><span class="muted">Ambil: ' + escapeText(order.waktu_pengambilan) + '</span>';
+      }
+    }
+    row.innerHTML = '<td data-label="ID Pesanan"><div><strong>' + escapeText(order.id) + '</strong><br><span class="badge" style="margin-top:4px">' + escapeText(order.pengiriman === 'antar' ? 'Diantar' : (order.beli_di_outlet ? 'Beli di outlet' : 'Ambil')) + '</span></div></td>' +
+      '<td data-label="Waktu"><div>' + escapeText(order.tanggal || '-') + pickupInfoHtml + '</div></td>' +
+      '<td data-label="Pelanggan" class="td-stack"><div><strong>' + escapeText(order.nama_pemesan || 'Data lama') + '</strong>' +
+        (order.jenis_kelamin ? ' <span class="muted">(' + escapeText(order.jenis_kelamin) + ')</span>' : '') +
         '<br><span class="muted">' + escapeText(order.whatsapp || 'Nomor tidak tersedia') + '</span>' +
         (order.alamat ? '<br><span class="muted">' + escapeText(order.alamat) + '</span>' : '') +
-      '</td>' +
-      '<td>' + (items || '-') + '</td>' +
-      '<td><strong>' + escapeText(formatMoney(order.total)) + '</strong></td>' +
-      '<td><div class="orders-pay-cell"><span class="badge ' + methodBadgeClass + '">' + escapeText(methodLabel) + '</span><span class="badge ' + (paymentStatus === 'Lunas' ? 'badge--success' : 'badge--warning') + '">' + escapeText(paymentStatus) + '</span>' + uniqueCodeHtml + shippingPaymentInfo + '</div></td>' +
-      '<td><span class="badge ' + statusBadgeClass + '">' + escapeText(orderStatus(order)) + '</span></td>' +
-      '<td><div class="actions">' + statusButton + paidButton + route + rejectButton + '</div></td>';
+      '</div></td>' +
+      '<td data-label="Pesanan" class="td-stack"><div>' + (items || '-') + '</div></td>' +
+      '<td data-label="Total"><strong>' + escapeText(formatMoney(order.total)) + '</strong></td>' +
+      '<td data-label="Pembayaran"><div class="orders-pay-cell"><span class="badge ' + methodBadgeClass + '">' + escapeText(methodLabel) + '</span><span class="badge ' + (paymentStatus === 'Lunas' ? 'badge--success' : 'badge--warning') + '">' + escapeText(paymentStatus) + '</span>' + uniqueCodeHtml + shippingPaymentInfo + '</div></td>' +
+      '<td data-label="Status"><span class="badge ' + statusBadgeClass + '">' + escapeText(orderStatus(order)) + '</span></td>' +
+      '<td data-label="Aksi" class="td-stack"><div class="actions">' + statusButton + paidButton + route + copyButton + rejectButton + '</div></td>';
     var routeLink = row.querySelector('[data-route-link]');
     if (routeLink) {
       routeLink.href = 'https://www.google.com/maps/dir/?api=1&destination=' + latitude + ',' + longitude;
@@ -244,31 +280,132 @@ document.querySelector('.order-status-nav').addEventListener('click', function (
   var button = event.target.closest('[data-status-filter]');
   if (button) setStatusFilter(button.dataset.statusFilter);
 });
+var copyToastTimer = null;
+function showCopyToast(message) {
+  var toast = document.getElementById('copyToast');
+  var toastText = document.getElementById('copyToastText');
+  if (!toast) return;
+  if (toastText) toastText.textContent = message || 'Detail pesanan berhasil disalin';
+  toast.classList.add('is-visible');
+  if (copyToastTimer) window.clearTimeout(copyToastTimer);
+  copyToastTimer = window.setTimeout(function () {
+    toast.classList.remove('is-visible');
+  }, 2600);
+}
+function buildCourierOrderText(order) {
+  var lines = ['DETAIL PESANAN ~'];
+  lines.push('ID Pesanan : ' + (order.id || '-'));
+  lines.push('Nama : ' + (order.nama_pemesan || '-'));
+  lines.push('Nomor WA : ' + (order.whatsapp || '-'));
+  if (order.alamat) {
+    lines.push('Alamat : ' + order.alamat);
+  }
+  if (order.patokan_lokasi && String(order.patokan_lokasi).trim() !== '') {
+    lines.push('Detail Lokasi : ' + String(order.patokan_lokasi).trim());
+  }
+  if (order.pengiriman === 'antar') {
+    lines.push('Pengiriman : Diantarkan ke lokasi');
+    var lat = Number(order.latitude);
+    var lng = Number(order.longitude);
+    if (order.latitude != null && order.longitude != null && Number.isFinite(lat) && Number.isFinite(lng)) {
+      lines.push('Rute Maps : https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lng);
+    }
+    if (order.ongkir) {
+      lines.push('Ongkir : ' + formatMoney(order.ongkir) + (order.bayar_ongkir ? ' (' + (order.bayar_ongkir === 'tunai' ? 'Tunai ke kurir' : 'QRIS') + ')' : ''));
+    }
+  } else {
+    lines.push('Pengiriman : ' + (order.beli_di_outlet ? 'Beli di outlet' : ('Ambil di toko' + (order.waktu_pengambilan ? ' (Jam ' + order.waktu_pengambilan + ')' : ''))));
+  }
+  lines.push('');
+  lines.push('Pesanan :');
+  (order.items || []).forEach(function (item) {
+    var line = '- ' + item.qty + 'x ' + item.nama;
+    if (item.toppings && item.toppings.length) {
+      line += ' + ' + item.toppings.map(function (t) { return t.nama; }).join(', ');
+    }
+    if (item.notes) {
+      line += ' [Catatan: ' + item.notes + ']';
+    }
+    lines.push(line);
+  });
+  lines.push('');
+  lines.push('Total : ' + formatMoney(order.total));
+  lines.push('Pembayaran : ' + (order.metode_bayar === 'tunai' ? 'Tunai' : 'QRIS') + ' (' + (order.status_pembayaran || 'Belum dibayar') + ')');
+  return lines.join('\n');
+}
+function copyTextToClipboard(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(text);
+  }
+  return new Promise(function (resolve, reject) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try {
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if (ok) resolve();
+      else reject(new Error('Gagal menyalin teks.'));
+    } catch (err) {
+      document.body.removeChild(ta);
+      reject(err);
+    }
+  });
+}
 ordersBody.addEventListener('click', function (event) {
+  var copyBtn = event.target.closest('[data-copy-order]');
+  if (copyBtn) {
+    var copyOrderId = copyBtn.dataset.copyOrder;
+    var found = currentOrders.find(function (o) { return o.id === copyOrderId; });
+    if (found) {
+      copyTextToClipboard(buildCourierOrderText(found))
+        .then(function () { showCopyToast('Detail pesanan ' + found.id + ' berhasil disalin'); })
+        .catch(function () { window.adminDialog.alert({ title: 'Gagal Menyalin', message: 'Detail pesanan gagal disalin ke clipboard.' }); });
+    }
+    return;
+  }
   var button = event.target.closest('[data-order-action]');
   if (!button) return;
   var action = button.dataset.orderAction;
   var orderId = button.dataset.orderId;
-  if (action === 'reject' && !window.confirm('Tolak pesanan ' + orderId + '? Pesanan ini akan dibatalkan.')) {
+
+  function runOrderAction() {
+    button.disabled = true;
+    fetch('api/update_status.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+      body: JSON.stringify({ order_id: orderId, action: action })
+    })
+      .then(function (response) {
+        return response.json().then(function (data) {
+          if (!response.ok || !data.ok) throw new Error(data.error || 'Pembaruan pesanan gagal.');
+          return data;
+        });
+      })
+      .then(function () { loadOrders(false); })
+      .catch(function (error) {
+        window.adminDialog.alert({ title: 'Pembaruan Gagal', message: error.message || 'Pembaruan pesanan gagal.' });
+        button.disabled = false;
+      });
+  }
+
+  if (action === 'reject') {
+    window.adminDialog.confirm({
+      title: 'Tolak Pesanan ' + orderId + '?',
+      message: 'Pesanan ini akan dibatalkan dan tidak dapat dikembalikan lagi.',
+      confirmText: 'Ya, Tolak Pesanan',
+      cancelText: 'Batal',
+      danger: true
+    }).then(function (ok) {
+      if (ok) runOrderAction();
+    });
     return;
   }
-  button.disabled = true;
-  fetch('api/update_status.php', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-    body: JSON.stringify({ order_id: orderId, action: action })
-  })
-    .then(function (response) {
-      return response.json().then(function (data) {
-        if (!response.ok || !data.ok) throw new Error(data.error || 'Pembaruan pesanan gagal.');
-        return data;
-      });
-    })
-    .then(function () { loadOrders(false); })
-    .catch(function (error) {
-      window.alert(error.message);
-      button.disabled = false;
-    });
+  runOrderAction();
 });
 loadOrders(true);
 window.setInterval(function () {

@@ -9,6 +9,7 @@ $flash = admin_flash();
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?php echo admin_h($pageTitle); ?> — Good Life Admin</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
 <style>
 :root{
   --green-950:#0E2215;
@@ -23,7 +24,7 @@ $flash = admin_flash();
   --surface-alt:#F4F6F4;
   --grey-100:#F4F6F4;
   --grey-300:#D8DFDA;
-  --grey-500:#7E8A82;
+  --grey-500:#59665E;
   --grey-700:#4A554E;
   --ink:#151C17;
   --white:#FFFFFF;
@@ -41,6 +42,7 @@ $flash = admin_flash();
   --ease-out:cubic-bezier(0.22,1,0.36,1);
 }
 *{box-sizing:border-box}
+html,body{max-width:100%;overflow-x:clip}
 body{margin:0;background:var(--surface-alt);color:var(--ink);font-family:var(--font-body);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit}
 a{color:inherit;text-decoration:none}
@@ -182,7 +184,7 @@ tbody tr:hover{background:#FAFBF9}
   background:var(--white);padding:.65rem .8rem;color:var(--ink);
   transition:border-color .18s ease;
 }
-.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--green-500)}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--green-500);outline-offset:2px;border-color:var(--green-500);box-shadow:0 0 0 3px rgba(62,122,79,0.16)}
 .field textarea{min-height:96px;resize:vertical}
 .field input[type=checkbox]{width:auto}
 .help{font-size:.78rem;color:var(--grey-700);margin:0}
@@ -198,6 +200,21 @@ tbody tr:hover{background:#FAFBF9}
   padding:.95rem 1.2rem;border-radius:var(--radius);background:var(--green-900);color:var(--white);
   box-shadow:0 12px 30px rgba(0,0,0,.22);font-weight:700;border-left:4px solid #6AC483;
 }
+.admin-dialog-backdrop{
+  position:fixed;inset:0;z-index:1100;display:grid;place-items:center;padding:1.1rem;
+  background:rgba(14,34,21,.56);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+}
+.admin-dialog-backdrop[hidden]{display:none}
+.admin-dialog{
+  width:min(440px,100%);background:var(--white);border:1px solid var(--border);
+  border-radius:var(--radius-lg);box-shadow:0 24px 64px rgba(0,0,0,.28);
+  padding:1.5rem 1.5rem 1.35rem;
+}
+.admin-dialog h2{margin:0 0 .6rem;font:700 1.28rem var(--font-display);color:var(--green-900);line-height:1.25}
+.admin-dialog p{margin:0;color:var(--grey-700);font-size:.92rem;line-height:1.55}
+.admin-dialog__actions{display:flex;justify-content:flex-end;gap:.6rem;margin-top:1.35rem;flex-wrap:wrap}
+.btn--danger-solid{background:var(--red);color:var(--white);border-color:var(--red)}
+.btn--danger-solid:hover:not(:disabled){background:#942A22;border-color:#942A22}
 
 /* Gallery Grid */
 .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.9rem}
@@ -232,20 +249,99 @@ tbody tr:hover{background:#FAFBF9}
 
 @media(max-width:1100px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:850px){
-  .admin-shell{grid-template-columns:1fr}
-  .sidebar{position:static;height:auto;overflow:visible;padding:.9rem 1rem;gap:.85rem}
-  .nav{display:flex;overflow-x:auto;gap:.35rem}
-  .nav a{white-space:nowrap;padding:.55rem .8rem;border-left:none;border-bottom:2.5px solid transparent}
+  .admin-shell{display:flex;flex-direction:column;min-height:100vh}
+  .sidebar{position:static;height:auto;min-width:0;width:100%;max-width:100%;overflow:visible;padding:.75rem 1rem;gap:.7rem;flex:0 0 auto}
+  .nav{display:flex;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;gap:.35rem}
+  .nav a{flex:0 0 auto;white-space:nowrap;padding:.55rem .8rem;border-left:none;border-bottom:2.5px solid transparent}
   .nav a.is-active{border-bottom-color:#6AC483}
-  .sidebar-bottom{padding-top:.75rem}
-  .main{padding:1.25rem 1rem 2.2rem}
+  .sidebar-bottom{margin-top:0;padding-top:.55rem;min-width:0}
+  .main{padding:1.15rem 1rem 2.2rem}
 }
-@media(max-width:600px){
-  .stats{grid-template-columns:1fr}
+@media(max-width:760px){
+  /* Mobile portrait-friendly header + bottom tab bar */
+  .sidebar{
+    flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:nowrap;
+    padding:.6rem .85rem;gap:.6rem;
+    position:sticky;top:0;z-index:80;
+  }
+  .brand{padding:.38rem .55rem;gap:.45rem;flex:0 1 auto;min-width:0}
+  .brand__mark{width:26px;height:26px}
+  .brand__name{width:84px}
+  .brand small{font-size:.6rem}
+  .sidebar-bottom{border-top:0;padding-top:0;gap:0;flex:0 0 auto}
+  .sidebar-links{padding:0;gap:.25rem}
+  .sidebar-links a,.sidebar-links button{font-size:.76rem;padding:.35rem .45rem}
+
+  /* Bottom Navigation Bar (seperti halaman pelanggan mobile) */
+  .nav{
+    position:fixed;left:0;right:0;bottom:0;z-index:95;
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.15rem;
+    overflow:visible;
+    background:var(--white);
+    border-top:1px solid rgba(22,50,31,0.14);
+    box-shadow:0 -4px 18px rgba(14,34,21,0.08);
+    padding:.3rem .2rem calc(.42rem + env(safe-area-inset-bottom, 0px));
+  }
+  .nav a{
+    flex-direction:column;align-items:center;justify-content:center;gap:.2rem;
+    padding:.36rem .15rem;border:0;border-top:2.5px solid transparent;border-radius:5px;
+    color:var(--grey-700);font-size:.63rem;line-height:1.15;text-align:center;
+    white-space:normal;word-break:break-word;
+  }
+  .nav a svg{width:18px;height:18px;opacity:.82}
+  .nav a:hover{background:var(--surface-alt);color:var(--green-900)}
+  .nav a.is-active{
+    background:var(--green-100);color:var(--green-900);
+    border-top-color:var(--green-700);font-weight:700;
+  }
+  .nav a.is-active svg{opacity:1;color:var(--green-900)}
+
+  .main{padding:.95rem .85rem calc(84px + env(safe-area-inset-bottom, 0px))}
+  .page-head{flex-direction:column;gap:.65rem;margin-bottom:1rem}
+  .page-head h1{font-size:1.35rem}
+  .page-head p{font-size:.82rem}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin-bottom:1rem}
+  .card{padding:.95rem .9rem}
+  .stat-card{padding:.85rem .8rem}
+  .stat-label{font-size:.68rem}
+  .stat-value{font-size:1.2rem;margin-top:.3rem}
+  .card-head{margin-bottom:.75rem;gap:.6rem}
+  .card h2{font-size:1.02rem}
   .form-grid{grid-template-columns:1fr}
   .field--full{grid-column:auto}
-  .page-head{flex-direction:column}
-  .card{padding:1rem}
+
+  /* Responsive Card-Table: tanpa geser horizontal di mobile */
+  .table-wrap{overflow-x:visible}
+  table{min-width:0!important;width:100%;display:block}
+  table thead{display:none}
+  table tbody{display:grid;gap:.75rem}
+  table tbody tr{
+    display:block;background:var(--white);
+    border:1px solid var(--border);border-radius:var(--radius-lg);
+    padding:.75rem .85rem;box-shadow:var(--shadow-xs);
+  }
+  table tbody tr:hover{background:var(--white)}
+  table tbody tr td{
+    display:flex;justify-content:space-between;align-items:flex-start;gap:.65rem;
+    padding:.4rem 0;border-bottom:1px dashed rgba(22,50,31,0.12);
+    font-size:.82rem;text-align:right;word-break:break-word;
+  }
+  table tbody tr td:last-child{border-bottom:0;padding-bottom:.1rem}
+  table tbody tr td[data-label]::before{
+    content:attr(data-label);
+    font-size:.69rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;
+    color:var(--grey-700);text-align:left;flex:0 0 auto;padding-top:.1rem;
+  }
+  table tbody tr td.td-stack{
+    flex-direction:column;align-items:stretch;text-align:left;gap:.35rem;
+  }
+  table tbody tr td.empty{
+    display:block;text-align:center;border:0;padding:1.4rem .5rem;
+  }
+  table tbody tr td .actions{justify-content:flex-start;gap:.4rem}
+  table tbody tr td .btn{padding:.44rem .68rem;font-size:.77rem}
+  table tbody tr td .orders-pay-cell{align-items:flex-end}
+  .admin-order-toast{top:.65rem;right:.65rem;left:.65rem;max-width:none;font-size:.82rem;padding:.75rem .95rem}
 }
 </style>
 </head>
@@ -253,7 +349,7 @@ tbody tr:hover{background:#FAFBF9}
 <div class="admin-shell">
   <aside class="sidebar">
     <a class="brand" href="index.php">
-      <img class="brand__mark" src="../assets/logo.jpeg" alt="">
+      <img class="brand__mark" src="../assets/logo.jpeg?v=3" alt="">
       <span class="brand__copy">
         <img class="brand__name" src="../assets/text_name.jpeg" alt="Good Life">
         <small>Panel Admin</small>
@@ -272,16 +368,16 @@ tbody tr:hover{background:#FAFBF9}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
         <span>Katalog Menu</span>
       </a>
+      <a href="statistik.php" class="<?php echo $activePage === 'statistik' ? 'is-active' : ''; ?>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+        <span>Statistik &amp; Support</span>
+      </a>
       <a href="pengaturan.php" class="<?php echo $activePage === 'pengaturan' ? 'is-active' : ''; ?>">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
         <span>Pengaturan</span>
       </a>
     </nav>
     <div class="sidebar-bottom">
-      <div class="admin-notifications">
-        <button class="btn btn--secondary" id="adminNotificationToggle" type="button" data-csrf="<?php echo admin_h(admin_csrf_token()); ?>">Aktifkan notifikasi &amp; suara</button>
-        <p class="admin-notifications__status" id="adminNotificationStatus" role="status">Pemberitahuan pesanan baru.</p>
-      </div>
       <div class="sidebar-links">
         <a href="../beranda.php" target="_blank" rel="noopener">Lihat situs &nearr;</a>
         <form action="api/logout.php" method="post">

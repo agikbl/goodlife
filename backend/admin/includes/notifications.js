@@ -3,7 +3,11 @@
   var status = document.getElementById('adminNotificationStatus');
   var audio = document.getElementById('adminOrderNotificationSound');
   var toast = document.getElementById('adminOrderToast');
-  if (!button || !status || !audio || !toast) return;
+  if (!audio || !toast) return;
+
+  function setStatus(text) {
+    if (status) status.textContent = text;
+  }
 
   var seenStorageKey = 'goodlife-admin-seen-order-ids';
   var soundStorageKey = 'goodlife-admin-order-sound-enabled';
@@ -19,7 +23,7 @@
         stored.forEach(function (id) { seenOrderIds[String(id)] = true; });
       }
     } catch (error) {
-      status.textContent = 'Penyimpanan browser tidak tersedia; notifikasi antarhalaman tidak dapat disinkronkan.';
+      setStatus('Penyimpanan browser tidak tersedia; notifikasi antarhalaman tidak dapat disinkronkan.');
     }
   }
 
@@ -28,14 +32,14 @@
     try {
       window.localStorage.setItem(seenStorageKey, JSON.stringify(ids.slice(-1000)));
     } catch (error) {
-      status.textContent = 'ID notifikasi tidak dapat disimpan pada browser ini.';
+      setStatus('ID notifikasi tidak dapat disimpan pada browser ini.');
     }
   }
 
   function playOrderSound() {
     audio.currentTime = 0;
     audio.play().catch(function () {
-      status.textContent = 'Pesanan baru terdeteksi, tetapi browser menolak memutar suara. Tekan tombol aktivasi suara lagi.';
+      setStatus('Pesanan baru terdeteksi, tetapi browser menolak memutar suara. Tekan tombol aktivasi suara lagi di Pengaturan.');
     });
   }
 
@@ -57,7 +61,7 @@
 
     var noticeText = 'Pesanan Baru Diterima!!' +
       (newOrders.length === 1 ? ' — ' + String(newOrders[0].id) : ' (' + newOrders.length + ' pesanan)');
-    status.textContent = noticeText;
+    setStatus(noticeText);
     toast.textContent = noticeText;
     toast.hidden = false;
     window.clearTimeout(toastTimer);
@@ -75,7 +79,7 @@
       })
       .then(function (data) { notifyNewOrders(data.orders); })
       .catch(function (error) {
-        status.textContent = error.message;
+        setStatus(error.message);
       });
   }
 
@@ -94,7 +98,9 @@
     }
     return Notification.requestPermission().then(function (permission) {
       if (permission !== 'granted') throw new Error('Izin notifikasi browser tidak diberikan.');
-      return navigator.serviceWorker.register('../service-worker.js');
+      return navigator.serviceWorker.register('../service-worker.js').then(function () {
+        return navigator.serviceWorker.ready;
+      });
     }).then(function (registration) {
       return fetch('api/push_config.php', { cache: 'no-store' }).then(function (response) {
         return response.json().then(function (data) {
@@ -103,10 +109,15 @@
             throw new Error('VAPID belum diset pada server. Suara aktif di semua halaman admin; push saat browser tertutup menunggu konfigurasi VAPID.');
           }
           return registration.pushManager.getSubscription().then(function (existing) {
-            return (existing || registration.pushManager.subscribe({
+            if (existing) {
+              return existing.toJSON();
+            }
+            return registration.pushManager.subscribe({
               userVisibleOnly: true,
               applicationServerKey: decodeApplicationServerKey(data.public_key)
-            })).toJSON();
+            }).then(function (created) {
+              return created.toJSON();
+            });
           });
         });
       });
@@ -124,28 +135,30 @@
     });
   }
 
-  button.addEventListener('click', function () {
-    soundEnabled = true;
-    try {
-      window.localStorage.setItem(soundStorageKey, '1');
-    } catch (error) {
-      status.textContent = 'Suara aktif pada halaman ini, tetapi browser tidak dapat menyimpan preferensinya.';
-    }
-    audio.play().then(function () {
-      audio.pause();
-      audio.currentTime = 0;
-      status.textContent = 'Suara aktif di semua halaman admin. Mengaktifkan push...';
-      return enablePush();
-    }).then(function () {
-      status.textContent = 'Suara dan notifikasi push aktif di seluruh halaman admin.';
-      button.textContent = 'Notifikasi aktif';
-    }).catch(function (error) {
-      status.textContent = soundEnabled
-        ? 'Suara aktif di semua halaman admin. ' + error.message
-        : error.message;
-      if (soundEnabled) button.textContent = 'Suara aktif · aktifkan push';
+  if (button) {
+    button.addEventListener('click', function () {
+      soundEnabled = true;
+      try {
+        window.localStorage.setItem(soundStorageKey, '1');
+      } catch (error) {
+        setStatus('Suara aktif pada halaman ini, tetapi browser tidak dapat menyimpan preferensinya.');
+      }
+      audio.play().then(function () {
+        audio.pause();
+        audio.currentTime = 0;
+        setStatus('Suara aktif di semua halaman admin. Mengaktifkan push...');
+        return enablePush();
+      }).then(function () {
+        setStatus('Suara dan notifikasi push aktif di seluruh halaman admin.');
+        button.textContent = 'Notifikasi aktif';
+      }).catch(function (error) {
+        setStatus(soundEnabled
+          ? 'Suara aktif di semua halaman admin. ' + error.message
+          : error.message);
+        if (soundEnabled) button.textContent = 'Suara aktif · aktifkan push';
+      });
     });
-  });
+  }
 
   readSeenOrderIds();
   try {
@@ -153,9 +166,9 @@
   } catch (error) {
     soundEnabled = false;
   }
-  if (soundEnabled) {
+  if (soundEnabled && button) {
     button.textContent = 'Suara aktif · aktifkan push';
-    status.textContent = 'Suara aktif di semua halaman admin. Aktifkan push untuk menerima notifikasi saat browser tertutup.';
+    setStatus('Suara aktif di semua halaman admin. Aktifkan push untuk menerima notifikasi saat browser tertutup.');
   }
   pollOrders();
   window.setInterval(pollOrders, 15000);

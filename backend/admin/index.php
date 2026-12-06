@@ -174,7 +174,7 @@ require __DIR__ . '/includes/header.php';
 .store-status-badge.is-closed::before{animation-name:adminPulseDotClosed}
 .store-status-form{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
 .store-status-form input{width:min(270px,70vw);border:1.5px solid var(--border);border-radius:var(--radius);background:var(--surface-alt);padding:.6rem .8rem}
-.store-status-form input:focus{outline:none;background:var(--white);border-color:var(--green-500)}
+.store-status-form input:focus{outline:2px solid var(--green-500);outline-offset:2px;background:var(--white);border-color:var(--green-500);box-shadow:0 0 0 3px rgba(62,122,79,0.16)}
 .store-status-message{width:100%;margin:0;color:var(--green-700);font-size:.86rem}
 .store-status-message.is-error{color:var(--red)}
 .store-confirm-backdrop{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:1rem;background:rgba(12,24,16,.56);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
@@ -183,7 +183,15 @@ require __DIR__ . '/includes/header.php';
 .store-confirm-dialog h2{margin:0 0 .65rem;color:var(--green-900)}
 .store-confirm-dialog p{margin:0;color:var(--grey-700);line-height:1.55}
 .store-confirm-actions{display:flex;justify-content:flex-end;gap:.65rem;margin-top:1.4rem}
-@media(max-width:760px){.report-grid{grid-template-columns:1fr}}
+@media(max-width:760px){
+  .report-grid{grid-template-columns:1fr}
+  .store-status-form{width:100%}
+  .store-status-form input{width:100%;flex:1 1 180px}
+  .chart{gap:.35rem;padding:.55rem .4rem;min-height:175px}
+  .chart__day{min-width:0;flex:1 1 0}
+  .chart__label{font-size:.62rem}
+  .chart__value{font-size:.62rem}
+}
 @media print{
   body{background:#fff!important}
   .sidebar,.report-controls,.page-head>.btn,.print-hide{display:none!important}
@@ -213,7 +221,7 @@ require __DIR__ . '/includes/header.php';
   </div>
   <form class="store-status-form" id="storeStatusForm">
     <input type="hidden" name="csrf_token" value="<?php echo admin_h($csrf); ?>">
-    <input type="text" id="storeActivity" maxlength="100" aria-label="Keterangan aktivitas saat toko ditutup" placeholder="Contoh: Sedang bersih-bersih" value="<?php echo $storeIsOpen ? '' : admin_h($storeActivity); ?>" <?php echo $storeIsOpen ? '' : 'required'; ?>>
+    <input type="text" id="storeActivity" maxlength="100" aria-label="Keterangan aktivitas saat toko ditutup" placeholder="Contoh: Sedang bersih-bersih" value="" <?php echo $storeIsOpen ? 'required' : 'hidden'; ?>>
     <button class="btn <?php echo $storeIsOpen ? 'btn--danger' : 'btn--primary'; ?>" id="storeStatusButton" type="submit" data-next-open="<?php echo $storeIsOpen ? '0' : '1'; ?>">
       <?php echo $storeIsOpen ? 'Tutup toko' : 'Buka toko'; ?>
     </button>
@@ -291,18 +299,20 @@ require __DIR__ . '/includes/header.php';
       <?php if (!$recentOrders): ?><tr><td colspan="7" class="empty">Data transaksi bernilai 0 pada periode ini.</td></tr><?php endif; ?>
       <?php foreach ($recentOrders as $order): ?>
         <tr>
-          <td><strong><?php echo admin_h($order['id'] ?? '-'); ?></strong></td>
-          <td><?php echo admin_h($order['tanggal'] ?? '-'); ?></td>
-          <td><?php echo admin_h($order['nama_pemesan'] ?? 'Data lama'); ?><br><span class="muted"><?php echo admin_h($order['whatsapp'] ?? '-'); ?></span></td>
-          <td><?php echo number_format(array_sum(array_map(function ($item) { return (int)($item['qty'] ?? 0); }, is_array($order['items'] ?? null) ? $order['items'] : []))); ?> porsi</td>
-          <td><?php echo admin_money($order['total'] ?? 0); ?></td>
-          <td>
-            <strong><?php echo ($order['metode_bayar'] ?? '') === 'qris' ? 'QRIS' : 'Tunai'; ?></strong><br>
-            <span class="badge <?php echo ($order['status_pembayaran'] ?? '') === 'Lunas' ? 'badge--success' : 'badge--warning'; ?>">
-              <?php echo admin_h($order['status_pembayaran'] ?? 'Belum dibayar'); ?>
-            </span>
+          <td data-label="ID Pesanan"><strong><?php echo admin_h($order['id'] ?? '-'); ?></strong></td>
+          <td data-label="Tanggal"><?php echo admin_h($order['tanggal'] ?? '-'); ?></td>
+          <td data-label="Pelanggan"><div><?php echo admin_h($order['nama_pemesan'] ?? 'Data lama'); ?><br><span class="muted"><?php echo admin_h($order['whatsapp'] ?? '-'); ?></span></div></td>
+          <td data-label="Item"><?php echo number_format(array_sum(array_map(function ($item) { return (int)($item['qty'] ?? 0); }, is_array($order['items'] ?? null) ? $order['items'] : []))); ?> porsi</td>
+          <td data-label="Total"><strong><?php echo admin_money($order['total'] ?? 0); ?></strong></td>
+          <td data-label="Pembayaran">
+            <div>
+              <strong><?php echo ($order['metode_bayar'] ?? '') === 'qris' ? 'QRIS' : 'Tunai'; ?></strong><br>
+              <span class="badge <?php echo ($order['status_pembayaran'] ?? '') === 'Lunas' ? 'badge--success' : 'badge--warning'; ?>">
+                <?php echo admin_h($order['status_pembayaran'] ?? 'Belum dibayar'); ?>
+              </span>
+            </div>
           </td>
-          <td>
+          <td data-label="Status">
             <span class="badge <?php echo ($order['status'] ?? '') === 'Ditolak' ? 'badge--danger' : (($order['status'] ?? '') === 'Selesai' ? 'badge--success' : ''); ?>">
               <?php echo admin_h($order['status'] ?? 'Diterima'); ?>
             </span>
@@ -414,8 +424,9 @@ function updateStoreStatus(willOpen, activity) {
       storeStatusButton.classList.toggle('btn--danger', isOpen);
       storeStatusButton.classList.toggle('btn--primary', !isOpen);
       storeStatusButton.dataset.nextOpen = isOpen ? '0' : '1';
-      storeActivityInput.required = !isOpen;
-      storeActivityInput.placeholder = isOpen ? 'Contoh: Sedang bersih-bersih' : 'Keterangan aktivitas saat tutup';
+      storeActivityInput.hidden = !isOpen;
+      storeActivityInput.required = isOpen;
+      storeActivityInput.placeholder = 'Contoh: Sedang bersih-bersih';
       if (isOpen) storeActivityInput.value = '';
       storeStatusMessage.textContent = isOpen ? 'Toko dibuka dan siap menerima pesanan.' : 'Toko ditutup; pesanan baru sementara dinonaktifkan.';
       storeStatusMessage.classList.remove('is-error');
@@ -442,6 +453,18 @@ storeStatusForm.addEventListener('submit', function (event) {
   }
   openStoreConfirm(willOpen, function () { updateStoreStatus(willOpen, activity); });
 });
-setTimeout(function () { window.location.reload(); }, 60000);
+function scheduleDashboardRefresh() {
+  setTimeout(function () {
+    var modalOpen = storeConfirmModal && !storeConfirmModal.hidden;
+    var isTyping = document.activeElement === storeActivityInput ||
+      (storeActivityInput && storeActivityInput.value.trim() !== '' && storeStatusButton.dataset.nextOpen === '0');
+    if (document.hidden || modalOpen || isTyping) {
+      scheduleDashboardRefresh();
+      return;
+    }
+    window.location.reload();
+  }, 60000);
+}
+scheduleDashboardRefresh();
 </script>
 <?php require __DIR__ . '/includes/footer.php'; ?>

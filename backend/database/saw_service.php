@@ -45,16 +45,19 @@ function goodlife_saw_invalidate_cache(): void
 function goodlife_saw_baseline_map(): array
 {
     return [
-        'keb6' => ['terjual' => 48, 'rating' => 4.8], // Kebab Beef
-        'keb8' => ['terjual' => 44, 'rating' => 4.8], // Kebab Beef Moza
-        'keb5' => ['terjual' => 42, 'rating' => 4.7], // Kebab Crispy
-        'keb4' => ['terjual' => 40, 'rating' => 4.7], // Kebab Mix
-        'bur2' => ['terjual' => 36, 'rating' => 4.6], // Burger Crispy
-        'kpi1' => ['terjual' => 30, 'rating' => 4.5], // Kebab Pisang Cocho Crunchy
-        'pis4' => ['terjual' => 28, 'rating' => 4.6], // Piscok Coklat Milo
-        'keb7' => ['terjual' => 34, 'rating' => 4.6], // Kebab Ayam
-        'bur1' => ['terjual' => 24, 'rating' => 4.2], // Burger Ori
-        'keb1' => ['terjual' => 32, 'rating' => 4.5], // Kebab Mini
+        // Urutan Terlaris Good Life (1 - 8)
+        'keb7' => ['terjual' => 100, 'rating' => 4.9], // 1. Kebab Ayam
+        'keb6' => ['terjual' => 92,  'rating' => 4.8], // 2. Kebab Beef
+        'keb8' => ['terjual' => 88,  'rating' => 4.8], // 3. Kebab Beef Moza
+        'bur4' => ['terjual' => 82,  'rating' => 4.7], // 4. Burger Ayam
+        'bur7' => ['terjual' => 78,  'rating' => 4.7], // 5. Burger Beef Mozarellah
+        'bur3' => ['terjual' => 72,  'rating' => 4.7], // 6. Burger Crispy Hot Spicy BBQ (#1 Menu Pedas)
+        'cem4' => ['terjual' => 66,  'rating' => 4.6], // 7. Pangsit Goreng / Panggor (#2 Menu Pedas)
+        'pis1' => ['terjual' => 60,  'rating' => 4.6], // 8. Piscok Coklat (#1 Menu Manis)
+
+        // Urutan Menu Manis lanjutan (#2 & #3)
+        'cem5' => ['terjual' => 36,  'rating' => 4.5], // Tekker Coklat (#2 Menu Manis)
+        'kpi1' => ['terjual' => 44,  'rating' => 4.5], // Kebab Pisang Cocho Crunchy (#3 Menu Manis)
     ];
 }
 
@@ -79,7 +82,7 @@ function goodlife_saw_infer_flavor(array $product): string
     $sweetKeywords = [
         'coklat', 'cokelat', 'cocho', 'choco', 'tiramisu', 'tiramisyu',
         'milo', 'pisang', 'matcha', 'taro', 'velvet', 'caramel', 'vanilla',
-        'brown sugar', 'manis', 'susu', 'strawberry', 'mangga', 'leci', 'oreo'
+        'brown sugar', 'manis', 'susu', 'strawberry', 'mangga', 'leci', 'oreo', 'tekker'
     ];
     foreach ($sweetKeywords as $kw) {
         if (strpos($nama, $kw) !== false) {
@@ -87,17 +90,16 @@ function goodlife_saw_infer_flavor(array $product): string
         }
     }
 
-    $spicyKeywords = ['pedas', 'spicy', 'hot', 'sambal', 'geprek', 'balado', 'rica', 'lada hitam'];
+    $spicyIds = ['bur3', 'cem4'];
+    if (in_array((string)($product['id'] ?? ''), $spicyIds, true)) {
+        return 'Pedas';
+    }
+
+    $spicyKeywords = ['pedas', 'spicy', 'hot', 'sambal', 'geprek', 'balado', 'rica', 'lada hitam', 'pangsit goreng'];
     foreach ($spicyKeywords as $kw) {
         if (strpos($nama, $kw) !== false) {
             return 'Pedas';
         }
-    }
-
-    // Kategori makanan gurih/pedas Good Life (Burger, Kebab, Aneka Nasi, Cemilan Series)
-    $savorySpicyCategories = ['burger', 'kebab', 'aneka_nasi', 'cemilan_series'];
-    if (in_array($kategori, $savorySpicyCategories, true)) {
-        return 'Pedas';
     }
 
     return 'Umum';
@@ -179,7 +181,7 @@ function goodlife_saw_calculate(array $candidates): array
             if ($base !== null) {
                 $item['terjual_eff'] = (float)$base['terjual'];
             } else {
-                $item['terjual_eff'] = $item['favorit'] ? 28.0 : 12.0;
+                $item['terjual_eff'] = $item['favorit'] ? 18.0 : 10.0;
             }
             $item['sumber_data'] = 'baseline';
         } else {
@@ -194,7 +196,7 @@ function goodlife_saw_calculate(array $candidates): array
         } elseif ($avgRealRating !== null) {
             $item['rating_eff'] = round($avgRealRating, 2);
         } else {
-            $item['rating_eff'] = $item['favorit'] ? 4.6 : 4.2;
+            $item['rating_eff'] = $item['favorit'] ? 4.4 : 4.2;
         }
     }
     unset($item);
@@ -260,25 +262,45 @@ function goodlife_saw_calculate(array $candidates): array
         return strcmp($a['id'], $b['id']);
     });
 
-    // Fase 5: Sematkan Lencana Rekomendasi (Best Seller di A1, Menu Pedas, Menu Manis)
-    $assignedBestSeller = false;
-    $assignedPedas = false;
-    $assignedManis = false;
+    // Fase 5: Sematkan Lencana Top Tier (Best Seller, Menu Pedas, Menu Manis)
+    // Jika 1 menu menduduki 2 top tier sekaligus (mis. Best Seller & Menu Pedas), gabungkan label dengan " & "
+    $bestSellerIdx = null;
+    $pedasIdx = null;
+    $manisIdx = null;
 
     foreach ($ranked as $idx => &$item) {
         $item['peringkat'] = $idx + 1;
+        $item['labels'] = [];
+        $item['is_dual_tier'] = false;
         if (!$item['tersedia']) {
             continue;
         }
-        if (!$assignedBestSeller) {
-            $item['label_rekomendasi'] = 'Best Seller';
-            $assignedBestSeller = true;
-        } elseif (!$assignedPedas && $item['kategori_rasa'] === 'Pedas') {
-            $item['label_rekomendasi'] = 'Menu Pedas';
-            $assignedPedas = true;
-        } elseif (!$assignedManis && $item['kategori_rasa'] === 'Manis') {
-            $item['label_rekomendasi'] = 'Menu Manis';
-            $assignedManis = true;
+        if ($bestSellerIdx === null) {
+            $bestSellerIdx = $idx;
+        }
+        if ($pedasIdx === null && $item['kategori_rasa'] === 'Pedas') {
+            $pedasIdx = $idx;
+        }
+        if ($manisIdx === null && $item['kategori_rasa'] === 'Manis') {
+            $manisIdx = $idx;
+        }
+    }
+    unset($item);
+
+    if ($bestSellerIdx !== null) {
+        $ranked[$bestSellerIdx]['labels'][] = 'Best Seller';
+    }
+    if ($pedasIdx !== null) {
+        $ranked[$pedasIdx]['labels'][] = 'Menu Pedas';
+    }
+    if ($manisIdx !== null) {
+        $ranked[$manisIdx]['labels'][] = 'Menu Manis';
+    }
+
+    foreach ($ranked as &$item) {
+        if (!empty($item['labels'])) {
+            $item['label_rekomendasi'] = implode(' & ', $item['labels']);
+            $item['is_dual_tier'] = count($item['labels']) >= 2;
         }
     }
     unset($item);
@@ -294,7 +316,7 @@ function goodlife_saw_calculate(array $candidates): array
  * @param int  $limit Jumlah rekomendasi unggulan teratas untuk ditampilkan di slot A1
  * @return array{generated_at:string, source:string, recommendations:array, scores_by_id:array}
  */
-function goodlife_saw_get_recommendations(bool $forceRecalculate = false, int $limit = 4): array
+function goodlife_saw_get_recommendations(bool $forceRecalculate = false, int $limit = 3): array
 {
     $cachePath = goodlife_saw_cache_path();
 
@@ -313,13 +335,14 @@ function goodlife_saw_get_recommendations(bool $forceRecalculate = false, int $l
 
     $pdo = goodlife_db();
 
-    // Ambil seluruh produk menu (kecuali topping) beserta kelompok kategorinya
+    // Ambil seluruh produk menu (kecuali topping) beserta kelompok kategorinya & kategori_rasa eksplisit
     $productsStmt = $pdo->query(
         'SELECT p.id_produk AS id, p.nama_produk AS nama, p.id_kategori AS kategori,
-                p.harga, p.favorit, p.tersedia, p.jalur_gambar AS gambar,
+                p.harga, pr.kategori_rasa, p.favorit, p.tersedia, p.jalur_gambar AS gambar,
                 COALESCE(k.jenis_kelompok, \'makanan\') AS kelompok
          FROM produk p
          LEFT JOIN kategori k ON k.id_kategori = p.id_kategori
+         LEFT JOIN produk_rasa pr ON pr.id_produk = p.id_produk
          WHERE p.jenis_produk = \'menu\'
          ORDER BY p.urutan_tampil, p.id_produk'
     );
@@ -363,6 +386,7 @@ function goodlife_saw_get_recommendations(bool $forceRecalculate = false, int $l
             'kategori' => (string)($p['kategori'] ?? ''),
             'kelompok' => (string)($p['kelompok'] ?? 'makanan'),
             'harga' => (int)$p['harga'],
+            'kategori_rasa' => $p['kategori_rasa'] ?: null,
             'terjual' => $salesMap[$id] ?? 0,
             'rating' => $ratingMap[$id] ?? null,
             'tersedia' => (bool)$p['tersedia'],
@@ -411,15 +435,21 @@ function goodlife_saw_build_response(array $ranked, string $generatedAt, int $li
         }
     }
 
-    // Urutkan lencana: Best Seller (A1) selalu pertama, diikuti Menu Pedas, lalu Menu Manis
-    $badgeOrder = ['Best Seller' => 1, 'Menu Pedas' => 2, 'Menu Manis' => 3];
-    usort($badged, static function (array $a, array $b) use ($badgeOrder): int {
-        $pa = $badgeOrder[$a['label_rekomendasi']] ?? 99;
-        $pb = $badgeOrder[$b['label_rekomendasi']] ?? 99;
-        return $pa <=> $pb;
+    // Urutkan lencana: Best Seller (termasuk gabungan Best Seller & ...) selalu pertama, diikuti Menu Pedas, lalu Menu Manis
+    $priorityOf = static function (array $item): int {
+        $label = (string)($item['label_rekomendasi'] ?? '');
+        if (strpos($label, 'Best Seller') !== false) return 1;
+        if (strpos($label, 'Menu Pedas') !== false) return 2;
+        if (strpos($label, 'Menu Manis') !== false) return 3;
+        return 99;
+    };
+    usort($badged, static function (array $a, array $b) use ($priorityOf): int {
+        return $priorityOf($a) <=> $priorityOf($b);
     });
 
-    $recommendations = array_slice(array_merge($badged, $others), 0, max(1, $limit));
+    $recommendations = !empty($badged)
+        ? array_slice($badged, 0, max(1, $limit))
+        : array_slice($others, 0, max(1, $limit));
     $source = !empty($ranked) ? (string)($ranked[0]['sumber_data'] ?? 'baseline') : 'baseline';
 
     return [

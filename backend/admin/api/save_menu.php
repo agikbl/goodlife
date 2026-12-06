@@ -64,12 +64,16 @@ if (isset($_FILES['gambar']) && $_FILES['gambar']['error'] !== UPLOAD_ERR_NO_FIL
     }
 }
 
+$kategoriRasaRaw = trim((string)($input['kategori_rasa'] ?? ''));
+$kategoriRasa = in_array($kategoriRasaRaw, ['Umum', 'Pedas', 'Manis'], true) ? $kategoriRasaRaw : null;
+
 try {
     $product = [
         'id' => $id,
         'nama' => $name,
         'kategori' => $category,
         'harga' => $price,
+        'kategori_rasa' => $kategoriRasa,
         'tersedia' => filter_var($input['tersedia'] ?? false, FILTER_VALIDATE_BOOLEAN),
     ];
     if ($imagePath !== null) {

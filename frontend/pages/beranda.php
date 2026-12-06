@@ -20,6 +20,12 @@ if (count($reviews) > 0) {
     $sum = array_sum(array_column($reviews, 'rating'));
     $avg = round($sum / count($reviews), 1);
 }
+
+$jamWita = (int)(new DateTimeImmutable('now', new DateTimeZone('Asia/Makassar')))->format('G');
+if ($jamWita >= 4 && $jamWita < 11)      { $heroGreeting = 'Selamat pagi Parepare'; }
+elseif ($jamWita >= 11 && $jamWita < 15) { $heroGreeting = 'Selamat siang Parepare'; }
+elseif ($jamWita >= 15 && $jamWita < 18) { $heroGreeting = 'Selamat sore Parepare'; }
+else                                     { $heroGreeting = 'Selamat malam Parepare'; }
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -27,13 +33,22 @@ if (count($reviews) > 0) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Good Life Parepare — Kebab &amp; Burger</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="assets/site-motion.css?v=<?php echo @filemtime(dirname(__DIR__, 2) . '/assets/site-motion.css') ?: time(); ?>" rel="stylesheet">
 
 <style>
+:root{
+  --font-display:'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-body:'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
 *{box-sizing:border-box;}
-body{margin:0;}
+body{margin:0; font-family:var(--font-body); line-height:1.6;}
 a{color:inherit; text-decoration:none;}
-h1,h2,h3{font-family:var(--font-display); margin:0; letter-spacing:-0.015em;}
+button,input,select,textarea{font-family:inherit;}
+h1,h2,h3{font-family:var(--font-display); margin:0; letter-spacing:-0.02em; line-height:1.15;}
 img{max-width:100%; display:block;}
 
 /* Hero */
@@ -80,12 +95,18 @@ img{max-width:100%; display:block;}
   margin:0 0 0.85rem;
 }
 .hero__title{
-  font-size:clamp(2.45rem, 5.5vw, 4.1rem);
-  line-height:1.08;
+  font-size:clamp(2rem, 6vw, 3.25rem);
+  line-height:1.15;
+  letter-spacing:-0.02em;
   font-weight:700;
   max-width:14ch;
   margin-bottom:1.15rem;
   text-shadow:0 10px 28px rgba(0,0,0,0.28);
+}
+.hero__title-rough{
+  display:inline-block;
+  position:relative;
+  z-index:1;
 }
 .hero__sub{
   max-width:46ch;
@@ -235,7 +256,11 @@ img{max-width:100%; display:block;}
   margin-bottom:1.5rem;
 }
 .store-gallery h2{
-  font:700 clamp(1.65rem, 2.8vw, 2.15rem) var(--font-display);
+  font-family:var(--font-display);
+  font-weight:700;
+  font-size:clamp(1.5rem, 4.5vw, 2.25rem);
+  line-height:1.15;
+  letter-spacing:-0.02em;
   color:var(--green-900);
   margin:0;
 }
@@ -328,7 +353,9 @@ img{max-width:100%; display:block;}
   gap:0.2rem;
 }
 .reviews__title{
-  font-size:clamp(1.65rem, 2.8vw, 2.15rem);
+  font-size:clamp(1.5rem, 4.5vw, 2.25rem);
+  line-height:1.15;
+  letter-spacing:-0.02em;
   color:var(--green-900);
   font-weight:700;
 }
@@ -424,9 +451,11 @@ img{max-width:100%; display:block;}
   justify-content:center;
 }
 .review-card__name{
+  font-family:var(--font-display);
   font-weight:700;
   color:var(--ink);
-  font-size:0.93rem;
+  font-size:0.95rem;
+  letter-spacing:-0.01em;
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
@@ -460,6 +489,20 @@ img{max-width:100%; display:block;}
   }
   .info-card__divider{display:none;}
 }
+@media (max-width:768px){
+  body{
+    font-size:14.5px;
+    line-height:1.6;
+  }
+  .info-card__value{
+    font-size:0.92rem;
+    line-height:1.55;
+  }
+  .review-card__text{
+    font-size:0.92rem;
+    line-height:1.6;
+  }
+}
 @media (max-width:760px){
   .hero{min-height:clamp(500px, 76svh, 640px);}
   .hero__content{padding:3.5rem 1.25rem 4.75rem;}
@@ -478,8 +521,7 @@ img{max-width:100%; display:block;}
 }
 @media (max-width:380px){
   .hero__content{padding-right:1rem; padding-left:1rem;}
-  .hero__title{font-size:2.2rem;}
-  .hero__sub{font-size:0.95rem;}
+  .hero__sub{font-size:0.94rem;}
   .info-card-wrap,.reviews,.store-gallery{padding-right:1rem; padding-left:1rem;}
   .gl-footer{padding-right:1rem; padding-left:1rem;}
   .reviews__score-num{font-size:1.95rem;}
@@ -492,7 +534,7 @@ img{max-width:100%; display:block;}
 <nav class="gl-navbar" id="glNavbar">
   <div class="gl-navbar__inner">
     <a href="beranda.php" class="gl-navbar__logo">
-      <img class="gl-navbar__logo-image" src="assets/logo.jpeg" alt="Logo Good Life">
+      <img class="gl-navbar__logo-image" src="assets/logo.jpeg?v=3" alt="Logo Good Life">
       <img class="gl-navbar__logo-name" src="assets/text_name.jpeg" alt="Good Life">
     </a>
     <button class="gl-navbar__toggle" id="glNavToggle" aria-label="Buka menu" aria-expanded="false">
@@ -507,13 +549,34 @@ img{max-width:100%; display:block;}
   </div>
 </nav>
 
+<!-- MOBILE BOTTOM TAB BAR -->
+<nav class="gl-bottom-nav" aria-label="Navigasi utama mobile">
+  <a href="beranda.php" class="gl-bottom-nav__item is-active" aria-current="page">
+    <span class="gl-bottom-nav__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
+    <span>Beranda</span>
+  </a>
+  <a href="pesan.php" class="gl-bottom-nav__item">
+    <span class="gl-bottom-nav__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
+    <span>Pesan</span>
+  </a>
+  <a href="faq.php" class="gl-bottom-nav__item">
+    <span class="gl-bottom-nav__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span>
+    <span>FAQ</span>
+  </a>
+  <a href="support.php" class="gl-bottom-nav__item">
+    <span class="gl-bottom-nav__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>
+    <span>Support</span>
+  </a>
+</nav>
+
 <!-- HERO -->
+<main>
 <header class="hero" id="hero">
   <div class="hero__bg" id="heroBg" style="background-image:url('assets/gud.png');"></div>
   <div class="hero__overlay"></div>
   <div class="hero__content">
-    <p class="hero__eyebrow">Parepare, tiap sore jam 3</p>
-    <h1 class="hero__title">Being Good,<br>Better Life.</h1>
+    <p class="hero__eyebrow"><?php echo htmlspecialchars($heroGreeting, ENT_QUOTES, 'UTF-8'); ?></p>
+    <h1 class="hero__title"><span id="heroRoughLine1" class="hero__title-rough">Being Good,</span><br><span id="heroRoughLine2" class="hero__title-rough">Better Life.</span></h1>
     <p class="hero__sub">Kebab dan burger racikan sendiri, dari daging sampai sambel — pesan online, tinggal duduk manis nunggu diantar.</p>
     <div class="hero__actions">
       <a href="pesan.php" class="btn btn--light hero__cta">
@@ -634,6 +697,7 @@ img{max-width:100%; display:block;}
     </div>
   </div>
 </section>
+</main>
 
 <!-- FOOTER -->
 <footer class="gl-footer">
@@ -651,7 +715,7 @@ img{max-width:100%; display:block;}
       </div>
       <div>
         <h4>Kontak</h4>
-        <a href="https://wa.me/<?php echo $toko['wa']; ?>">WA <?php echo $toko['wa']; ?></a>
+        <a href="https://wa.me/<?php echo htmlspecialchars((string)$toko['wa'], ENT_QUOTES, 'UTF-8'); ?>">WA <?php echo htmlspecialchars((string)$toko['wa'], ENT_QUOTES, 'UTF-8'); ?></a>
         <a href="support.php">Support</a>
       </div>
     </div>
@@ -659,6 +723,7 @@ img{max-width:100%; display:block;}
   <p class="gl-footer__copy">&copy; <?php echo date('Y'); ?> Good Life Parepare.</p>
 </footer>
 
+<script src="https://unpkg.com/rough-notation@0.5.1/lib/rough-notation.iife.js" defer></script>
 <script src="assets/site-motion.js?v=<?php echo @filemtime(dirname(__DIR__, 2) . '/assets/site-motion.js') ?: time(); ?>" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -722,6 +787,38 @@ document.addEventListener('DOMContentLoaded', function () {
     window.addEventListener('resize', updateGalleryControls, { passive: true });
     window.addEventListener('load', updateGalleryControls);
     updateGalleryControls();
+  }
+
+  // Polesan highlight Rough Notation pada headline "Being Good, Better Life."
+  var heroLine1 = document.getElementById('heroRoughLine1');
+  var heroLine2 = document.getElementById('heroRoughLine2');
+  if (heroLine1 && heroLine2 && window.RoughNotation && typeof window.RoughNotation.annotate === 'function') {
+    var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var heroNotes = [
+      window.RoughNotation.annotate(heroLine1, {
+        type: 'highlight',
+        color: 'rgba(62, 122, 79, 0.78)',
+        padding: [2, 10],
+        iterations: 2,
+        animate: !reducedMotion,
+        animationDuration: 650
+      }),
+      window.RoughNotation.annotate(heroLine2, {
+        type: 'highlight',
+        color: 'rgba(62, 122, 79, 0.78)',
+        padding: [2, 10],
+        iterations: 2,
+        animate: !reducedMotion,
+        animationDuration: 650
+      })
+    ];
+    window.setTimeout(function () {
+      if (typeof window.RoughNotation.annotationGroup === 'function') {
+        window.RoughNotation.annotationGroup(heroNotes).show();
+      } else {
+        heroNotes.forEach(function (n) { n.show(); });
+      }
+    }, 260);
   }
 
 });

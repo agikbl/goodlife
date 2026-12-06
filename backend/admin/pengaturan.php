@@ -41,6 +41,14 @@ require __DIR__ . '/includes/header.php';
   </label>
 </section>
 
+<section class="card quick-toggle-card" aria-labelledby="notifSettingsTitle">
+  <div class="quick-toggle-copy">
+    <h2 id="notifSettingsTitle">Notifikasi &amp; suara pesanan baru</h2>
+    <p id="adminNotificationStatus" role="status">Aktifkan suara peringatan dan push browser agar pesanan baru langsung terdengar di semua halaman admin.</p>
+  </div>
+  <button class="btn btn--primary" id="adminNotificationToggle" type="button" data-csrf="<?php echo admin_h($csrf); ?>">Aktifkan notifikasi &amp; suara</button>
+</section>
+
 <section class="card">
   <div class="card-head"><h2>Profil toko</h2></div>
   <form id="settingsForm" class="form-grid" enctype="multipart/form-data">
@@ -105,16 +113,28 @@ document.getElementById('settingsForm').addEventListener('submit', function (eve
 });
 document.addEventListener('click', function (event) {
   var button = event.target.closest('[data-delete-gallery]');
-  if (!button || !window.confirm('Hapus foto galeri ini?')) return;
-  button.disabled = true;
-  fetch('api/save_settings.php', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-    body: JSON.stringify({ action: 'delete_gallery', image: button.dataset.deleteGallery })
-  })
-    .then(function (response) { return response.json().then(function (data) { if (!response.ok || !data.ok) throw new Error(data.error || 'Foto gagal dihapus.'); return data; }); })
-    .then(function () { window.location.reload(); })
-    .catch(function (error) { window.alert(error.message); button.disabled = false; });
+  if (!button) return;
+  window.adminDialog.confirm({
+    title: 'Hapus Foto Galeri?',
+    message: 'Foto ini akan dihapus dari galeri halaman Beranda. Lanjutkan?',
+    confirmText: 'Ya, Hapus Foto',
+    cancelText: 'Batal',
+    danger: true
+  }).then(function (ok) {
+    if (!ok) return;
+    button.disabled = true;
+    fetch('api/save_settings.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+      body: JSON.stringify({ action: 'delete_gallery', image: button.dataset.deleteGallery })
+    })
+      .then(function (response) { return response.json().then(function (data) { if (!response.ok || !data.ok) throw new Error(data.error || 'Foto gagal dihapus.'); return data; }); })
+      .then(function () { window.location.reload(); })
+      .catch(function (error) {
+        window.adminDialog.alert({ title: 'Gagal Menghapus Foto', message: error.message || 'Foto gagal dihapus.' });
+        button.disabled = false;
+      });
+  });
 });
 </script>
 <?php require __DIR__ . '/includes/footer.php'; ?>

@@ -8,28 +8,32 @@ function goodlife_db()
     }
 
     $configPath = __DIR__ . '/config.local.php';
-    if (!is_file($configPath)) {
-        throw new RuntimeException('Database config missing. Copy database/config.example.php to database/config.local.php and set its password.');
+    $config = [];
+    if (is_file($configPath)) {
+        $loaded = require $configPath;
+        if (!is_array($loaded)) {
+            throw new RuntimeException('Database config must return an array.');
+        }
+        $config = $loaded;
     }
 
-    $config = require $configPath;
-    if (!is_array($config)) {
-        throw new RuntimeException('Database config must return an array.');
-    }
-
-    $readSetting = static function ($key, $environmentVariable) use ($config) {
+    $readSetting = static function ($key, $environmentVariable, $default = null) use ($config) {
         $environmentValue = getenv($environmentVariable);
         if (is_string($environmentValue) && $environmentValue !== '') {
             return $environmentValue;
         }
-        return $config[$key] ?? null;
+        return $config[$key] ?? $default;
     };
 
-    $host = $readSetting('host', 'DB_HOST');
-    $port = $readSetting('port', 'DB_PORT');
+    $host = $readSetting('host', 'DB_HOST', '127.0.0.1');
+    $port = $readSetting('port', 'DB_PORT', 3306);
     $database = $readSetting('database', 'DB_DATABASE');
     $username = $readSetting('username', 'DB_USERNAME');
     $password = $readSetting('password', 'DB_PASSWORD');
+
+    if (!is_file($configPath) && (!is_string($database) || $database === '' || !is_string($username) || $username === '')) {
+        throw new RuntimeException('Database config missing. Set DB_* environment variables or copy database/config.example.php to database/config.local.php.');
+    }
 
     if (!is_string($host) || $host === '' ||
         !is_numeric($port) || (int)$port < 1 || (int)$port > 65535 ||

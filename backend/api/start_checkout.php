@@ -1,20 +1,20 @@
 <?php
 // backend/api/start_checkout.php — Memvalidasi item keranjang dan membuat sesi checkout draft dengan CAPTCHA
-session_start();
 require_once __DIR__ . '/../bootstrap.php';
+goodlife_start_session();
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Allow: POST');
     goodlife_json_response(['ok' => false, 'error' => 'Metode permintaan tidak diizinkan.'], 405);
 }
 
-// Batas 1 perangkat = maksimal 1 pesanan aktif (belum Selesai/Ditolak)
+// Batas 1 perangkat = maksimal 1 pesanan yang belum lunas
 $activeDeviceOrder = goodlife_get_active_order_from_cookie();
 if ($activeDeviceOrder !== null) {
     goodlife_json_response([
         'ok' => false,
         'active_order_id' => $activeDeviceOrder['order_code'],
-        'error' => 'Perangkat ini masih memiliki pesanan aktif (' . $activeDeviceOrder['order_code'] . ' — ' . $activeDeviceOrder['status'] . '). Selesaikan pesanan tersebut terlebih dahulu sebelum memesan lagi.'
+        'error' => 'Perangkat ini masih memiliki pesanan aktif yang belum lunas (' . $activeDeviceOrder['order_code'] . '). Selesaikan pembayaran terlebih dahulu sebelum memesan lagi.'
     ], 409);
 }
 
@@ -22,12 +22,6 @@ $input = json_decode(file_get_contents('php://input'), true);
 $items = is_array($input) ? ($input['items'] ?? null) : null;
 if (!is_array($items) || !$items) {
     goodlife_json_response(['ok' => false, 'error' => 'Keranjang pesanan masih kosong.'], 400);
-}
-
-// Verifikasi CAPTCHA Anti-Bot
-$captcha = is_scalar($input['captcha'] ?? null) ? trim((string)$input['captcha']) : '';
-if (!goodlife_verify_captcha('customer', $captcha)) {
-    goodlife_json_response(['ok' => false, 'error' => 'Kode CAPTCHA salah atau telah kedaluwarsa. Silakan ketuk refresh kode dan coba lagi.'], 400);
 }
 
 try {
@@ -127,6 +121,7 @@ $_SESSION['checkout_draft'] = [
     'token' => $token,
     'items' => $draftItems,
     'subtotal' => $subtotal,
+    'captcha_verified' => !GOODLIFE_CAPTCHA_ENABLED,
     'expires_at' => time() + 1800,
 ];
 
