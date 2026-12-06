@@ -326,7 +326,7 @@ img{max-width:100%; display:block;}
       </div>
       <div>
         <h4>Kontak</h4>
-        <a href="https://wa.me/<?php echo htmlspecialchars((string)$toko['wa'], ENT_QUOTES, 'UTF-8'); ?>">WA <?php echo htmlspecialchars((string)$toko['wa'], ENT_QUOTES, 'UTF-8'); ?></a>
+        <a href="https://wa.me/<?php echo htmlspecialchars(goodlife_normalize_phone((string)$toko['wa']), ENT_QUOTES, 'UTF-8'); ?>">WA <?php echo htmlspecialchars(goodlife_format_phone_display((string)$toko['wa']), ENT_QUOTES, 'UTF-8'); ?></a>
         <a href="support.php">Support</a>
       </div>
     </div>

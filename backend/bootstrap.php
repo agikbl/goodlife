@@ -234,6 +234,21 @@ function goodlife_normalize_phone(string $raw): string
 }
 
 /**
+ * Format nomor WhatsApp untuk tampilan publik pelanggan ke format lokal 08xxxxxxxx.
+ */
+function goodlife_format_phone_display(string $raw): string
+{
+    $digits = preg_replace('/\D+/', '', $raw) ?? '';
+    if (strpos($digits, '62') === 0) {
+        return '0' . substr($digits, 2);
+    }
+    if (strpos($digits, '8') === 0) {
+        return '0' . $digits;
+    }
+    return $digits;
+}
+
+/**
  * Validasi apakah nomor WhatsApp sesuai standar nomor seluler Indonesia.
  */
 function goodlife_is_valid_phone(string $phone): bool
